@@ -1,111 +1,158 @@
-# Codex 承認モードピッカー
+﻿# Codex 承認モードピッカー
 
 Date: 2026-07-19
 Tracking: Issue #75、sub-issue #76・#77・#78
+Status: 実装前レビューと修正済み
 
 ## 概要
 
-ChatGPT デスクトップアプリと同等の承認方法選択 UI をチャットツールウィンドウに追加する。
-組み込みプリセット（Ask for approval / Approve on my behalf / Full access）、
-Custom (config.toml) 項目、および Codex の `config.toml` から読み取った名前付き
-プロファイルを選択できるようにする。
+チャットツールウィンドウに Agent 専用の permission ピッカーを追加する。手動承認、
+Codex auto-reviewer による代理承認、Full access、Codex の実効設定、および capability
+で制御されたカスタム permission profile を選べるようにする。既存の Chat モードは
+read-only のまま維持する。
 
-## 背景
+今回のレビューで、元の計画にあった次のブロッカーを修正した。
 
-現在は Agent/Chat の 2 値 Mode コンボのみで、Chat は `approvalPolicy=never` +
-`sandboxPolicy=readOnly` に固定マップ、Agent はオーバーライドなし。ChatGPT
-デスクトップのように承認ポリシー / サンドボックスの組み合わせを選択できない。
+1. 代理承認は `approvalPolicy=on-failure` ではなく
+   `approvalsReviewer=auto_review` で制御する。
+2. Full access は Codex sandbox と通常の承認要求を回避する。app-server が承認要求を
+   送らない操作を Worker のポリシーエンジンが検査することはできない。
+3. 一般の `[profiles.*]` はプロセス起動時の設定であり、2 個の turn 値へ安全に縮約
+   できない。拡張側 TOML パーサーではなく app-server の permission-profile API を使う。
+4. `turn/start` override は後続 turn にも残るため、Custom でフィールドを省略しても
+   override 済み thread はリセットされない。
 
-ユーザー決定事項:
+## プロトコル前提
 
-- スコープは組み込みプリセットと config.toml プロファイルの両方（sub-issue で段階実装）
-- ピッカーは既存 Mode コンボと共存: Agent モード時のみ有効、Chat モードでは
-  グレーアウトし従来の `never`/`readOnly` を維持
-- 選択値は `ExtensionSettings` に永続化
+同梱 schema と現行 app-server では、次の軸が分離されている。
 
-## 検証済みプロトコル事実
+- `approvalPolicy`: `untrusted` / `on-failure` / `on-request` / `never`。
+  `on-failure` は deprecated であり auto-review ではない。
+- `approvalsReviewer`: `user` / `auto_review` / 互換用 `guardian_subagent`。
+- `sandboxPolicy`: `readOnly` / `workspaceWrite` / `externalSandbox` /
+  `dangerFullAccess` の構造化ポリシー。
+- `permissionProfile/list`: 作業ディレクトリに対する built-in と
+  `[permissions.<id>]` profile をページング付きで返す。
+- 実験的な turn `permissions`: 完全な permission profile を ID で選択する。
+  低レベル sandbox override と同時送信しない。
+- `thread/settings/updated` と thread start/resume/fork response は thread の実効
+  permission state を返す。永続化された既定値と同一視しない。
 
-同梱の `schemas/codex_app_server_protocol.v2.schemas.json` で確認:
+Permission profile の選択は Experimental API 設定と runtime capability/schema の両方が
+対応する場合だけ有効にする。未対応 runtime では `config.toml` を直接解析せず、4 個の
+組み込み選択肢を維持する。
 
-- `approvalPolicy`: `untrusted` | `on-failure` | `on-request` | `never`
-- `sandboxPolicy.type`: `readOnly` | `workspaceWrite` | `dangerFullAccess`
-  （config.toml の `sandbox_mode` はケバブケースのため camelCase の wire 値へ変換）
-- `turn/start` は既に `approvalPolicy` / `sandboxPolicy` を送信済み
-  （`CodexSessionService.StartTurnAsync`）。Fake サーバーは任意文字列をエコーするため変更不要。
+## 組み込みマッピング
 
-### プリセット → wire 値マッピング
+| ピッカー項目 | approvalPolicy | approvalsReviewer | sandboxPolicy | 永続化 ID |
+|---|---|---|---|---|
+| Ask for approval | `on-request` | `user` | `{type: workspaceWrite}` | `ask` |
+| Approve on my behalf | `on-request` | `auto_review` | `{type: workspaceWrite}` | `auto` |
+| Full access | `never` | `user` | `{type: dangerFullAccess}` | `full` |
+| Custom (config.toml) | 新規/base thread では override なし | override なし | override なし | `custom` |
+| Permission: `<id>` | 省略 | 省略 | 省略し `permissions=<id>` を送る | `permission:<id>` |
+| Chat モード | `never` | `user` | `{type: readOnly}` | このピッカーでは永続化しない |
 
-| ピッカー項目 | approvalPolicy | sandboxPolicy | 永続化ID |
-|---|---|---|---|
-| Ask for approval | `untrusted` | `{type: workspaceWrite}` | `ask` |
-| Approve on my behalf | `on-failure` | `{type: workspaceWrite}` | `auto` |
-| Full access | `never` | `{type: dangerFullAccess}` | `full` |
-| Custom (config.toml) — 既定値 | 省略 | 省略 | `custom` |
-| Profile: `<name>` | プロファイルの `approval_policy` | `sandbox_mode`（ケバブ→camel 変換） | `profile:<name>` |
-| （Chat モード: ピッカー無効） | `never` | `{type: readOnly}` | — 従来どおり |
+`untrusted` はより厳格な safe-command trust policy であり、通常の手動承認プリセットには
+使わない。policy / reviewer / sandbox が別々に不整合にならないよう、1 個の catalog entry
+から完全な tuple を解決する。
 
-セキュリティ不変条件: ピッカーは Codex 側ポリシーのみ変更する。Worker の
-`IApprovalPolicyEngine`・`ProtectedDirectoryPolicy` ガードレールは Full access
-でも無効化しない（ツールチップとドキュメントに明記）。
+## 希望する既定値と thread の実効状態
 
-## Sub-issue A — 組み込みプリセット（エンドツーエンド）
+UI は次の 2 値を分離して保持する。
 
-- `ExtensionSettings.cs`: `ApprovalMode`（表示文字列ではなく安定 ID）を追加
-- `ChatViewModel.cs`: `ApprovalModes` コレクション、`SelectedApprovalMode`
-  （永続化 + `SelectedModel` と同じ stale-null write-back ガード）、
-  `IsApprovalPickerEnabled`（precomputed bool）、internal static マッパー、
-  `CreateStartTurnRequestAsync` の配線（Chat は従来どおり、Agent はピッカー値）
-- `ChatToolWindowContent.xaml`: composer アクション行の Mode コンボの後に
-  ComboBox を追加。`IsEnabled` は precomputed bool にバインド（コンバータ不使用、
-  Remote UI 制約）。アクセシビリティ名 "Approval mode"
-- `ViewModelTests.cs` にテスト: マッパー、Chat モード無視、有効/無効切替、永続化
+- **希望する既定値**: 将来の turn または新規 thread 用に保存する安定 ID。
+- **thread の実効状態**: 選択中 thread について app-server が返した approval policy、
+  reviewer、sandbox、active permission profile。
 
-Contracts/Worker の変更は不要（`StartTurnRequest` は任意文字列を透過）。
+両者が異なる場合、`/status` は両方を表示する。thread start/resume/fork、thread 切替、
+`thread/settings/updated` では実効値だけを同期し、ユーザーの希望値を上書きしない。
 
-## Sub-issue B — config.toml プロファイル
+Custom は「拡張 override を使わず Codex 設定に従う」という意味である。override 済みの
+既存 thread では後続 turn に設定が残るため、Ask / Auto / Full / permission profile から
+Custom へ戻す場合は、検証済み clear API が追加されるまでは新規 thread が必要になる。
+UI はこの遷移を説明して新規 thread 作成を提示する。null やフィールド省略を reset と
+みなさない。
 
-- 手書きミニマル TOML リーダー（NuGet 依存追加なし）。Worker に
-  `CodexConfigProfileReader.cs` を新規作成: `[profiles.<name>]` ヘッダ
-  （引用符付きキー含む）と `approval_policy` / `sandbox_mode` / `model` の
-  フラットな文字列キーのみ。fail-soft: IO/パースエラー時は空リスト + 診断ログ
-- パス解決: `CODEX_HOME` があればそれを、なければユーザープロファイルの
-  `.codex` フォルダを使用
-- `WorkerContracts.cs`: `CodexProfileInfo`、`ListProfilesResult`、
-  `worker/profiles/list` RPC、コントラクトバージョン 10 → 11
-- `WorkerRpcService.cs` / `WorkerBridge.cs`: 一覧のパススルー（セッション非依存）
-- `ChatViewModel.cs`: `PopulateProfilesAsync`（merge-not-clear、組み込みが先頭）、
-  永続化 ID `profile:<name>`、プロファイル消失時は Custom へフォールバック
-- プロファイルの `model` は適用しない（モデル選択は Model コンボが所有）。
-  `network_access` / `writable_roots` は繰り延べ
-- テスト: `CodexConfigProfileReaderTests.cs` 新規、RPC ラウンドトリップ、
-  ViewModel のマージ / マッピング / フォールバック
+## Full access の安全動作
 
-## Sub-issue C — `/approve` スラッシュコマンドとドキュメント
+Full access は Codex sandbox と通常の承認プロンプトを無効化する。Worker の
+`IApprovalPolicyEngine` / `ProtectedDirectoryPolicy` は app-server が承認要求を送った後に
+だけ実行されるため、Full access に対する独立した強制境界ではない。
 
-- `SlashCommands.cs` の非表示 `/approve` プレースホルダを可視の setting
-  コマンドに置換し、`ApprovalMode` 引数種別を追加
-- `ChatViewModel.cs` に `ExecuteApproveAsync`（引数なし → 一覧、引数あり →
-  ID / 表示名 / プロファイル名でマッチ）。引数サジェストは `ApprovalModes` から。
-  Chat モード時は案内メッセージ
-- ドキュメント: スラッシュコマンドリファレンス、design / implementation ドキュメント
-  （ピッカー、マッピング表、ガードレール不変条件、プロファイルリーダー）
-- テスト: スラッシュコマンドの可視化・フィルタ・サジェスト・実行
+- ComboBox と slash command の両方で同じ明示確認を必須にする。
+- 警告を表示し Automation HelpText でも読み上げる。色だけで伝えない。
+- 保存済み Full access ID を再起動後に無確認で復元しない。再確認しなければ Custom を使う。
+- Fake server に承認要求を強制しても Full access の防護を証明したことにはならない。
+  承認要求が発生しない経路もテストする。
 
-## リスク / エッジケース
+## Remote UI と設定モデル
 
-- 旧 codex が新値を拒否 → 既存の turn 失敗パスで表面化。既知の問題バージョンが
-  報告された場合のみバージョンゲートを追加
-- config.toml 破損/欠損 → 空リスト、組み込みプリセットは動作継続
-- 永続化されたプロファイルが消えた場合 → プロファイル取得後に Custom へフォールバック
-- Remote UI の null write-back → `SelectedModel` と同じガードを再利用
-- 「Full access = 拡張機能ガードレールも無効」という誤解 → 明示的に否定を文書化
+- `[DataContract]` option 型に `[DataMember]` の ID、表示名、説明、source を持たせ、
+  ComboBox は安定 ID（`SelectedValuePath`）で bind する。表示文字列は永続化しない。
+- option collection、選択 ID、Agent 専用の計算 enablement property に `[DataMember]` を
+  付け、Mode 変更時に依存 `PropertyChanged` を通知する。
+- turn 作成と `/status` は同じ catalog/resolver を使う。未知 Mode は Custom へ安全に
+  fallback し、保存済み Full access を適用しない。
+- 設定ストアを注入可能にし、テストで利用者の AppData に書かない。保存は atomic に行い、
+  同時保存を直列化する。
+- 保存済み dynamic profile は discovery 成功まで placeholder を残す。RPC 失敗では選択を
+  保持する。catalog 取得成功後、欠落項目を削除する前に Custom を選ぶ。
+- profile ID/説明は untrusted UI input として件数・長さを制限し、表示名の改行・制御文字を
+  除去する。raw stable ID は別に保持し、予約 ID 衝突と曖昧な slash-command match を拒否する。
+- Visual Studio の ComboBox style と DynamicResource を維持し、狭幅、keyboard、High Contrast、
+  high DPI、live theme switch を検証する。
+- `AutomationProperties.Name` と `AutomationProperties.HelpText` を設定する。無効な permission
+  picker は Tab 移動で飛ばされるため、隣接する Mode control でも Chat が read-only 固定で
+  あることを説明する。
+
+## Sub-issue A — 組み込みモード、プロトコル意味論、永続化 (#76)
+
+- typed Remote UI option と stable selected ID を追加する。
+- `StartTurnRequest`、Worker contract、Worker serialization、Fake app-server log、wire test に
+  `ApprovalsReviewer` を追加し、contract version を 10 から 11 へ上げる。
+- 明示的な Agent だけでレビュー済みマッピングを適用する。Chat は常に
+  `never`/`user`/`readOnly` を優先し、未知 Mode は安全側へ fallback する。
+- injectable/atomic settings store を追加する。安全な選択は復元するが Full access の復元には
+  再確認を要求する。
+- desired/effective state と Custom へ戻る際の新規 thread 遷移を実装する。
+- ComboBox、正確な Full access 警告/確認、automation metadata、XAML/DataMember 回帰テストを追加する。
+- `/status` も `turn/start` と同じ resolver を使う。
+
+## Sub-issue B — app-server 経由の permission profile (#77)
+
+- 手書き `[profiles.*]` TOML reader をスコープから削除する。
+- Worker RPC に `permissionProfile/list` を追加し、`cwd`、pagination、cancellation、timeout、
+  page/item 上限、unsupported-method degrade を扱う。contract version を 11 から 12 へ上げる。
+- Experimental/runtime capability check 後にだけ `[permissions.<id>]` を一覧へ追加する。
+- 選択 ID は実験的 turn `permissions` で送信し、低レベル policy/reviewer/sandbox override と
+  排他的にする。
+- start/resume/fork と `thread/settings/updated` から実効状態を同期する。
+- app-server/managed-policy の結果に従う。未対応や一時失敗で policy を弱めず、保存値も上書きしない。
+
+## Sub-issue C — `/permissions`、`/approve`、status、docs (#78)
+
+- `/permissions` を正式な setting command とし、`/approve` は互換 alias にする。
+- 引数なしは選択肢一覧を表示する。引数ありは stable ID の完全一致または一意な表示名だけを
+  受け付け、曖昧な入力を拒否する。
+- Chat モードでは read-only 固定を案内する。active turn 中の変更は既存の coalesced setting
+  command と同じく次の turn に適用する。
+- Full access は ComboBox と同じ確認を通す。
+- `/status`、slash-command reference、design、implementation docs を更新する。
 
 ## 検証
 
-1. TreatWarningsAsErrors でのソリューションビルド（新規ファイルは UTF-8 BOM + CRLF）
-2. 両テストプロジェクトの実行
-3. VS 実験インスタンス + Fake app-server での手動確認: プリセットごとの wire 値、
-   Custom は省略、Chat モードでグレーアウト、VS 再起動での永続化、
-   `[profiles.dotnet-dev]` の表示とマッピング、引数あり/なしの `/approve`
-4. 実 codex で各プリセット 1 ターンずつ実行。Full access でもサーバーが承認要求を
-   出した場合は拡張機能の承認 UI が表示されること
+1. 固定対象 Codex version から schema を再生成・比較し、`approvalsReviewer` や permission-profile
+   選択がない runtime でも安全に degrade することを確認する。
+2. warnings-as-errors の決定的 solution build を 1 回行い、両 test project を `--no-build` で実行する。
+3. Ask / Auto / Full / Chat / 新規 thread の Custom / permission profile の正確な JSON tuple を
+   検証する。Ask/Full/Profile から Custom への遷移と resume も含める。
+4. permission-profile pagination、`cwd`、managed restriction、timeout、不正/巨大項目、loading
+   placeholder、欠落項目、一時失敗をテストする。
+5. 最終 VSIX 内の Worker、両 Contracts assembly、raw embedded Remote UI XAML を検査し、
+   package/deployment assembly hash を照合する。
+6. Experimental Instance で keyboard、mouse、狭幅、Light/Dark/Blue、High Contrast、high DPI、
+   live theme switch、永続化、確認、両 slash-command 名を検証する。
+7. 対応する実 Codex で、手動承認がユーザーへ届くこと、Auto が eligible request を reviewer に
+   送ること、Full access では警告後に通常は承認要求が発生しないこと、Custom が実効設定で
+   新規 thread を開始することを確認する。
