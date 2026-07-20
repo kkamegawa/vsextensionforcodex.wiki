@@ -1,78 +1,21 @@
-# Codex Reasoning Effort ピッカー
+# Reasoning Effortの永続Picker
 
-日付: 2026-07-20
-トラッキング: Issue #85
-ステータス: 計画済み(実装未着手)
+日付: 2026-07-20  
+追跡: Issue #85、sub-issue #93、#94、#95  
+状態: PR #89での実装を承認済み
 
-## 概要
+## 修正版設計
 
-チャットコンポーザーの操作行(approval-modeピッカーの隣)に、Codexの思考レベル
-(reasoning effort)を設定する常設の "Reasoning" ComboBoxを追加します。選択肢は
-Codex自身から `model/list`(モデルごとの `supportedReasoningEfforts` /
-`defaultReasoningEffort`)で取得します。選択は `settings.json` に永続化され、
-毎ターン適用されます。
+- 非表示の既定model metadataを表示一覧とは別に保持し、reasoningとservice-tier能力を利用可能にする。
+- `supportedReasoningEfforts`から順序維持・重複除去したoptionを作り、app-server由来descriptionはRemote UIへ渡す前にsanitizeする。
+- desired effortを`ReasoningEffortId`へ保存する。非対応modelではDefault表示へfallbackするが保存値は上書きしない。
+- DefaultはCodex設定の実効値を継承し、thread start/resume/fork/settings updateから追跡する。
+- `turn/start.effort`はstickyであるため、`/reasoning`はthread単位で成功したturn start後だけ消費し、次turnで明示的に復元する。
+- top-level `effort`とcollaboration-mode `reasoning_effort`へ同じcanonical値を設定する。
+- `/status`はdesired、effective、pending one-turnを分けて表示する。
 
-現状、reasoning effortはワンショットの `/reasoning` スラッシュコマンド(次の
-1ターンのみ有効)からしか設定できません。
+## Contractと検証
 
-## 設計判断
+- Contract v13へoverride指定有無、nullable値、effective thread settings、hidden default metadataを追加する。
+- canonical casing、悪性description、hidden default、永続化、非対応model往復、thread分離、失敗時保持、復元、plan mode、Remote UI serialization、XAML accessibilityを検証する。
 
-- approval-modeピッカーのパターン(`ApprovalModeOption`)を踏襲した
-  `ReasoningEffortOption` `[DataContract]` カタログを新設。Remote UIでは
-  値コンバーターが使えないため、表示文字列はすべてViewModelで事前計算します。
-- 先頭に "Default" センチネル(`Id = ""`)を置き、この場合 `turn/start` に
-  `effort` を送らずモデル既定に委ねます(現行動作を完全に維持)。
-- 永続化: `ExtensionSettings.ReasoningEffortId` を新設(安定IDのみ保存、
-  `ApprovalModeId` と同じ理由)。
-- モデル切替時: 新モデルの選択肢で再構築。永続IDが新モデルでサポートされていれば
-  維持し、なければセンチネルへフォールバック(settingsは書き換えない。永続化は
-  ユーザー操作時のみ)。ObservableCollectionはmerge-in-placeで更新(Clear+Addは
-  Remote UIのstale-null write-backを誘発)。
-- 優先順位: ワンショット `/reasoning` がそのターンのみピッカーに優先
-  (`Effort = nextReasoningEffort ?? 永続値`)。`ConsumeNextTurnSettings` は
-  無変更で整合します。
-- 選択中モデルがeffortを報告しない場合、ピッカーは非表示
-  (`HasReasoningEffortOptions` + 既存の `BoolToVis`)。
-- effort IDはカタログのcasingに正規化して送信します。
-- `/status` は実効effortを表示し、保留中のワンショットには
-  "(next turn only)" を付記します。
-
-## コントラクト / プロトコルへの影響
-
-なし。`ModelInfo.SupportedReasoningEfforts`・`DefaultReasoningEffort`・
-`StartTurnRequest.Effort` はエンドツーエンドで既存。`ContractVersions.Current`
-は12のまま。
-
-## 変更・新規ファイル
-
-- `src/Codex.VisualStudio.Extension/ReasoningEffortPresentation.cs`(新規)
-- `src/Codex.VisualStudio.Extension/ExtensionSettings.cs`: `ReasoningEffortId` 追加
-- `src/Codex.VisualStudio.Extension/ChatViewModel.cs`: プロパティ群、
-  `RefreshReasoningEffortOptions()`、`CreateStartTurnRequestAsync` のフォールバック、
-  `/status` 表示
-- `src/Codex.VisualStudio.Extension/ToolWindows/ChatToolWindowContent.xaml`:
-  モデルピッカー後方にComboBox追加
-
-## テスト
-
-- `src/Codex.AppServer.Fake/Program.cs`: `model/list` に
-  `supportedReasoningEfforts` / `defaultReasoningEffort` を追加(1モデルは
-  effortなしのままにして非表示状態を検証)。turn開始時に `effort` をログ出力。
-- `tests/Codex.VisualStudio.Ui.Tests/ViewModelTests.cs`: 選択肢生成(センチネル
-  先頭・default表記)、永続化、`StartTurnRequest.Effort` への反映、モデル切替
-  フォールバック(settings非書き換え)、`/reasoning` ワンショット優先(1ターン
-  のみ)、stale-null write-backガード。
-
-## ドキュメント
-
-`doc/design.md`・`doc/implementation.md`・`doc/task.md`・`doc/adr.md`
-(ワンショット優先の決定を記録)。日本語UIローカライズはスコープ外
-(ローカライズ基盤が存在しないため)。
-
-## 検証
-
-1. `dotnet build`(TreatWarningsAsErrors)と両テストプロジェクトの `dotnet test`。
-2. 手動(VS実験インスタンス): ピッカーにモデルのeffort一覧が表示される。選択して
-   ターン送信、VS再起動後も選択が維持される。effort未報告モデルへ切替でピッカーが
-   非表示になる。`/reasoning <level>` は1ターンのみ適用される。
-3. Fake app-serverのログで `turn/start` に送られた `effort` 値を確認。
