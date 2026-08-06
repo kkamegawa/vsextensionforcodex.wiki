@@ -21,7 +21,7 @@ a `_ja` suffix marks the Japanese translation of a page.
 | [Slash Command Integration](plan/2026-07-17/codex-slash-command-integration) | 2026-07-17 | [Issue #46](https://github.com/kkamegawa/vsextensionforcodex/issues/46) | — |
 | [Fix Missing Slash-Command Candidates](plan/2026-07-18/fix-missing-slash-command-candidates) | 2026-07-18 | [Issue #51](https://github.com/kkamegawa/vsextensionforcodex/issues/51) | — |
 | [File Attachment Support](plan/2026-07-19/file-attachment-support) | 2026-07-19 | [Issue #67](https://github.com/kkamegawa/vsextensionforcodex/issues/67) | [日本語](plan/2026-07-19/file-attachment-support_ja) |
-| [Codex Custom Skills Support](plan/2026-08-04/skills-support) | 2026-08-04 | [Issue #119](https://github.com/kkamegawa/vsextensionforcodex/issues/119) | [日本語](plan/2026-08-04/skills-support_ja) |
+| [Codex Custom Skills Support](skills-support) | 2026-08-04 | [Issue #119](https://github.com/kkamegawa/vsextensionforcodex/issues/119) | [日本語](skills-support_ja) |
 
 ### Active custom-skills remediation
 
