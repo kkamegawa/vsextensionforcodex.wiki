@@ -11,40 +11,57 @@
 
 | 計画 | 日付 | 追跡 | English |
 |---|---|---|---|
-| [Unblock Startup Model Loading](plan/2026-07-15/unblock-startup-model-loading) | 2026-07-15 | Issue #39 | — |
-| [Show the Connected Codex Version](plan/2026-07-18/show-connected-codex-version) | 2026-07-18 | Issue #61 | — |
+| [Unblock Startup Model Loading](plan/2026-07-15/unblock-startup-model-loading) | 2026-07-15 | [Issue #39](https://github.com/kkamegawa/vsextensionforcodex/issues/39) | — |
+| [Show the Connected Codex Version](plan/2026-07-18/show-connected-codex-version) | 2026-07-18 | [Issue #61](https://github.com/kkamegawa/vsextensionforcodex/issues/61) | — |
 
 ## スラッシュコマンド・コンポーザー
 
 | 計画 | 日付 | 追跡 | English |
 |---|---|---|---|
-| [Slash Command Integration](plan/2026-07-17/codex-slash-command-integration) | 2026-07-17 | Issue #46 | — |
-| [Fix Missing Slash-Command Candidates](plan/2026-07-18/fix-missing-slash-command-candidates) | 2026-07-18 | Issue #51 | — |
-| [File Attachment Support](plan/2026-07-19/file-attachment-support_ja) | 2026-07-19 | Issue #67 | [English](plan/2026-07-19/file-attachment-support) |
-| [Codex カスタムスキル対応](plan/2026-08-04/skills-support_ja) | 2026-08-04 | Issue #119 | [English](plan/2026-08-04/skills-support) |
+| [Slash Command Integration](plan/2026-07-17/codex-slash-command-integration) | 2026-07-17 | [Issue #46](https://github.com/kkamegawa/vsextensionforcodex/issues/46) | — |
+| [Fix Missing Slash-Command Candidates](plan/2026-07-18/fix-missing-slash-command-candidates) | 2026-07-18 | [Issue #51](https://github.com/kkamegawa/vsextensionforcodex/issues/51) | — |
+| [File Attachment Support](plan/2026-07-19/file-attachment-support_ja) | 2026-07-19 | [Issue #67](https://github.com/kkamegawa/vsextensionforcodex/issues/67) | [English](plan/2026-07-19/file-attachment-support) |
+| [Codex カスタムスキル対応](plan/2026-08-04/skills-support_ja) | 2026-08-04 | [Issue #119](https://github.com/kkamegawa/vsextensionforcodex/issues/119) | [English](plan/2026-08-04/skills-support) |
+
+### custom skills の修正作業
+
+custom skills 計画には、2026-08-06 に stacked PR 8 件の採用済みレビュー指摘に
+対する修正実行計画を追加しました。各 PR の独立したレビュー可能性を保つため、親から
+子の順で修正・push します。
+
+| 順序 | 追跡 | Pull request |
+|---|---|---|
+| 1 | [Issue #120](https://github.com/kkamegawa/vsextensionforcodex/issues/120) | PR #128 |
+| 2 | [Issue #121](https://github.com/kkamegawa/vsextensionforcodex/issues/121) | PR #129 |
+| 3 | [Issue #122](https://github.com/kkamegawa/vsextensionforcodex/issues/122) | PR #130 |
+| 4 | [Issue #123](https://github.com/kkamegawa/vsextensionforcodex/issues/123) | PR #131 |
+| 5 | [Issue #124](https://github.com/kkamegawa/vsextensionforcodex/issues/124) | PR #132 |
+| 6 | [Issue #125](https://github.com/kkamegawa/vsextensionforcodex/issues/125) | PR #133 |
+| 7 | [Issue #126](https://github.com/kkamegawa/vsextensionforcodex/issues/126) | PR #134 |
+| 8 | [Issue #127](https://github.com/kkamegawa/vsextensionforcodex/issues/127) | PR #135 |
 
 ## 承認・パーミッション
 
 | 計画 | 日付 | 追跡 | English |
 |---|---|---|---|
-| [Codex 承認モードピッカー](plan/2026-07-19/approval-mode-picker_ja) | 2026-07-19 | Issue #75 | [English](plan/2026-07-19/approval-mode-picker) |
+| [Codex 承認モードピッカー](plan/2026-07-19/approval-mode-picker_ja) | 2026-07-19 | [Issue #75](https://github.com/kkamegawa/vsextensionforcodex/issues/75) | [English](plan/2026-07-19/approval-mode-picker) |
 
 ## Turn設定ピッカー
 
 | 計画 | 日付 | 追跡 | English |
 |---|---|---|---|
-| [Reasoning Effortの永続Picker](plan/2026-07-20/reasoning-effort-picker_ja) | 2026-07-20 | Issue #85 | [English](plan/2026-07-20/reasoning-effort-picker) |
-| [Speedの永続Picker](plan/2026-07-20/service-tier-picker_ja) | 2026-07-20 | Issue #86 | [English](plan/2026-07-20/service-tier-picker) |
+| [Reasoning Effortの永続Picker](plan/2026-07-20/reasoning-effort-picker_ja) | 2026-07-20 | [Issue #85](https://github.com/kkamegawa/vsextensionforcodex/issues/85) | [English](plan/2026-07-20/reasoning-effort-picker) |
+| [Speedの永続Picker](plan/2026-07-20/service-tier-picker_ja) | 2026-07-20 | [Issue #86](https://github.com/kkamegawa/vsextensionforcodex/issues/86) | [English](plan/2026-07-20/service-tier-picker) |
 
 ## チャットトランスクリプト・UI
 
 | 計画 | 日付 | 追跡 | English |
 |---|---|---|---|
-| [コマンド出力の折りたたみ](plan/2026-07-20/collapse-command-output_ja) | 2026-07-20 | Issue #80 | [English](plan/2026-07-20/collapse-command-output) |
-| [残りUsage Flyout](plan/2026-07-20/usage-popup_ja) | 2026-07-20 | Issue #87 | [English](plan/2026-07-20/usage-popup) |
+| [コマンド出力の折りたたみ](plan/2026-07-20/collapse-command-output_ja) | 2026-07-20 | [Issue #80](https://github.com/kkamegawa/vsextensionforcodex/issues/80) | [English](plan/2026-07-20/collapse-command-output) |
+| [残りUsage Flyout](plan/2026-07-20/usage-popup_ja) | 2026-07-20 | [Issue #87](https://github.com/kkamegawa/vsextensionforcodex/issues/87) | [English](plan/2026-07-20/usage-popup) |
 
 ## プロジェクトScaffold
 
 | 計画 | 日付 | 追跡 | English |
 |---|---|---|---|
-| [空のSLNX Scaffold](plan/2026-07-20/slnx-only-scaffold_ja) | 2026-07-20 | Issue #88 | [English](plan/2026-07-20/slnx-only-scaffold) |
+| [空のSLNX Scaffold](plan/2026-07-20/slnx-only-scaffold_ja) | 2026-07-20 | [Issue #88](https://github.com/kkamegawa/vsextensionforcodex/issues/88) | [English](plan/2026-07-20/slnx-only-scaffold) |

@@ -1,8 +1,8 @@
 # Codex Custom Skills Support
 
 Date: 2026-08-04
-Tracking: Issue #119, sub-issues #120–#127
-Status: Reviewed and corrected before implementation
+Tracking: [Issue #119](https://github.com/kkamegawa/vsextensionforcodex/issues/119), sub-issues [#120](https://github.com/kkamegawa/vsextensionforcodex/issues/120), [#121](https://github.com/kkamegawa/vsextensionforcodex/issues/121), [#122](https://github.com/kkamegawa/vsextensionforcodex/issues/122), [#123](https://github.com/kkamegawa/vsextensionforcodex/issues/123), [#124](https://github.com/kkamegawa/vsextensionforcodex/issues/124), [#125](https://github.com/kkamegawa/vsextensionforcodex/issues/125), [#126](https://github.com/kkamegawa/vsextensionforcodex/issues/126), and [#127](https://github.com/kkamegawa/vsextensionforcodex/issues/127)
+Status: Implementation review completed; remediation planned on 2026-08-06
 
 ## Summary
 
@@ -48,10 +48,10 @@ The original draft would have compiled but broken at runtime in several ways:
    intercepted before `CodexSessionService`'s generic notification tail, the same way
    `account/login/completed` and similar methods already are.
 2. **Skill turn items must not reuse the file-attachment pipeline.** That pipeline
-   requires `File.Exists` and (by default) workspace containment; many skill paths
-   are directories or live outside the workspace by design (`user`/`system`/`admin`
-   scope). Skills need their own request field and their own validator that checks
-   structural validity only.
+   requires its attachment-specific workspace policy. A skill path is instead the
+   absolute path of its `SKILL.md` file and can live outside the workspace by design
+   (`user`/`system`/`admin` scope). Skills need their own request field and their own
+   validator that checks structural validity without applying attachment containment.
 3. **A plain DTO renders as empty rows in Remote UI.** Only `[DataContract]`/
    `[DataMember]` types reach the VS-side proxy; any skill list surfaced in the tool
    window needs a dedicated presentation type, not the wire DTO directly.
@@ -85,6 +85,39 @@ Eight stacked PRs, each branching from the previous and independently buildable/
 | #125 | Read-only skills panel (scope, status, load errors). |
 | #126 | `skills/config/write` enable/disable toggle — isolated because it is the only mutation in the stack. |
 | #127 | Documentation (`doc/skills.md` + `_ja`, `doc/task.md`, `doc/slash-commands.md`). |
+
+## Review remediation execution plan (2026-08-06)
+
+The implementation review accepted eight actionable findings across PRs #128–#135.
+The current app-server documentation was rechecked on 2026-08-06 before planning:
+the recommended `skill` turn item and path-based `skills/config/write` both use an
+absolute `SKILL.md` path; `skills/changed` remains an invalidation signal; and skill
+names can be namespaced, as in `github:yeet`.
+
+Because these are stacked PRs, update them from the bottom of the stack upward. For
+each child, rebase onto the newly pushed parent, resolve only stack-related conflicts,
+run its focused checks, and push with `--force-with-lease`. Record the remote head SHA
+before every rebase so an unexpected remote update stops the push instead of being
+overwritten.
+
+| Order | Issue / PR | Remediation | Focused verification | Intended commit |
+|---|---|---|---|---|
+| 1 | [#120](https://github.com/kkamegawa/vsextensionforcodex/issues/120) / PR #128 | Change Fake app-server seed paths from skill directories to absolute `SKILL.md` paths and update its protocol assertions. | Fake app-server request/response tests, Worker skill-list tests, `git diff --check`. | `fix: align fake skill paths with app-server protocol` |
+| 2 | [#121](https://github.com/kkamegawa/vsextensionforcodex/issues/121) / PR #129 | Reject unsupported `/skills` arguments; accept only an empty argument or `reload`, and return local usage guidance without sending a turn. | Slash-command parsing and transcript tests for empty, `reload`, unknown, and excess arguments. | `fix: validate skills command arguments` |
+| 3 | [#122](https://github.com/kkamegawa/vsextensionforcodex/issues/122) / PR #130 | Add a skill-cache generation. Capture it before `skills/list` and publish the result only if no `skills/changed`, reconnect, or other invalidation advanced the generation. | A controllable in-flight request test proving an old response cannot repopulate an invalidated cache, plus cache-hit and reload tests. | `fix: prevent stale skill cache repopulation` |
+| 4 | [#123](https://github.com/kkamegawa/vsextensionforcodex/issues/123) / PR #131 | Stop a `$skill` token at sentence punctuation while preserving supported name characters, including hyphens and namespace colons. Correct ADR wording so paths are `SKILL.md` files, not directories. | Parser tests for comma/period/parenthesis boundaries, `github:yeet`, hyphenated names, escapes, duplicates, and emitted turn items. | `fix: parse punctuated skill mentions` |
+| 5 | [#124](https://github.com/kkamegawa/vsextensionforcodex/issues/124) / PR #132 | In the suggestion refresh error path, close the overlay only when the failing request still owns the current refresh token. | A delayed request A that fails after request B succeeds must not close or replace B's suggestions. | `fix: preserve newer skill suggestions` |
+| 6 | [#125](https://github.com/kkamegawa/vsextensionforcodex/issues/125) / PR #133 | Guard panel refreshes with the connection generation and availability state so a pre-disconnect request cannot repopulate the panel. Replace translucent scope/description foregrounds with opaque Visual Studio theme resources for High Contrast. | Disconnect/reconnect race tests, panel mutual-exclusion tests, XAML resource/opacity assertions, and manual Light/Dark/Blue/High Contrast inspection. | `fix: prevent stale skills panel updates` |
+| 7 | [#126](https://github.com/kkamegawa/vsextensionforcodex/issues/126) / PR #134 | Rebase the configuration writer onto the generation-aware cache and route successful writes through the same invalidation helper. This PR has no separate review finding, but must not restore direct cache assignment while integrating #130. | Toggle success/failure/reconciliation tests and a write-during-list race test. | `fix: invalidate skill cache after config writes` |
+| 8 | [#127](https://github.com/kkamegawa/vsextensionforcodex/issues/127) / PR #135 | Correct English and Japanese documentation to describe absolute `SKILL.md` file paths and external-workspace scope accurately. Recheck every protocol example against current app-server documentation. | Documentation link/path review, English/Japanese parity, `git diff --check`, then final stack validation. | `fix: correct skill path documentation` |
+
+After each push, wait for that PR's required GitHub checks and confirm that its diff
+still contains only its own issue scope relative to the updated base. After PR #135,
+run one clean warnings-as-errors Release build, the Core and UI skill-focused tests,
+and the complete test projects with `--no-build`. Any pre-existing failure must be
+reproduced on the unchanged baseline before it can be classified as unrelated. Finish
+with a Fake app-server smoke test for `skills/list`, `skills/changed`,
+`skills/config/write`, and the emitted `skill` turn item.
 
 ## Verification
 
