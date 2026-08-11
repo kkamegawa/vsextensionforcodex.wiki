@@ -30,6 +30,23 @@ useful background and are not rewritten.
   turn can carry the structured input.
 - `#` file suggestions and slash candidates are mutually exclusive overlays.
 - `/skill`, `/skills`, and inline `$skill` invocation are out of scope for this UX.
+- The slash trigger stays anchored at the start of the composer text (`/` at
+  index 0); Remote UI cannot read caret position (ADR-001), so a true mid-text
+  trigger is not feasible in this UX.
+- Skill candidate matching uses the entire remainder of the text after `/` as
+  the query, because skill names may contain spaces or dots (`NormalizeSkillName`
+  permits both) and the existing parser would otherwise split them at the first
+  whitespace, making a skill like `write tests` unreachable.
+- When a skill name collides with a built-in command name, or with another
+  skill in a different scope, built-in commands render first and skill rows
+  carry a scope badge; execution stays unambiguous because it goes through the
+  selected chip, never through free-text re-parsing.
+- The skill chip does not reuse the existing single-slot
+  `SlashCommands.ActiveCommand` chip, because that chip hides the composer text
+  box while active. It is a separate, list-based slot analogous to the existing
+  pending-attachment chips, so the composer stays visible and editable after a
+  skill is selected, and accepting a skill suggestion does not clear composer
+  text (unlike accepting a built-in command today).
 
 ## Information architecture
 
@@ -46,6 +63,21 @@ automation name. The list and chip must use Visual Studio theme
 foreground/background resource pairs in Dark, Light, Blue, and High Contrast themes.
 
 ### Safe app-server metadata adoption
+
+This plan re-adopts fields that [ADR-008](adr#adr-008-skills-catalog-retrieval--capability-probing-flattening-and-contract-scope)
+explicitly excluded from the `SkillInfo` contract (`interface.iconSmall`/
+`iconLarge`, `brandColor`, `defaultPrompt`, `dependencies.tools[]`), and states
+that re-adding any of them "requires its own security review and is not merely
+a contract-widening change." Phase 1 of this plan therefore produces **ADR-009**,
+recording that review and formally superseding the excluded-fields decision in
+ADR-008, before any of these fields is added to the wire contract.
+
+Because no image-binding path exists anywhere in Remote UI today (every glyph
+is a Segoe MDL2 codepoint; custom converters do not resolve across the VS
+process boundary), Phase 1 also includes a spike verifying that a cache-URI
+`Image.Source` binding actually renders across the Remote UI boundary. If the
+spike fails, the initial release ships with the fixed-glyph fallback only, and
+icon rendering is deferred to a follow-up plan.
 
 The app-server `interface` and `dependencies.tools` metadata is adopted with
 independent field validation and safe fallbacks:
@@ -70,6 +102,11 @@ independent field validation and safe fallbacks:
   check, execution, installation, or auto-approval, and maps unknown types to a
   generic label.
 
+The icon cache lives under the extension's `%LOCALAPPDATA%` folder, is capped
+in total size, evicts least-recently-used entries, and stays safe under
+concurrent reads/writes from multiple Visual Studio instances sharing the same
+profile.
+
 All dynamic app-server text follows the existing boundary: Worker logs use
 `ISecretRedactor`, Extension display text uses `SafeMarkdownService`, and raw paths
 are not Remote UI data members. A malformed metadata field falls back independently
@@ -88,6 +125,27 @@ without hiding the rest of the skill row.
   from entering a request path that cannot carry structured skill input.
 - Add the validated metadata fields to the v15 `SkillInfo` contract and add the icon
   read operation; keep raw path values out of Remote UI data members.
+- Add `IWorkerBridge.ListSkillsAsync` (and the matching `FakeWorkerBridge` test
+  implementation). Today the Extension has no route to Worker skill data at
+  all — issue #120 stopped at the Worker RPC boundary.
+- `Scope` travels on `StartTurnRequest.Skill` for selection validation and
+  display only; it is not part of the serialized turn item, since the
+  app-server's `SkillUserInput` schema accepts only `{ type, name, path }`.
+- The candidate list must not call `skills/list` on every keystroke. Reuse the
+  existing generation-guard-plus-TTL pattern from the usage/rate-limit polling
+  (ADR-005) to cache and invalidate the catalog.
+- If `skills/list` is unsupported (sticky `-32601` capability probe per
+  session), the menu degrades to built-in commands only for the remainder of
+  the session; this "unsupported" state must be visually and programmatically
+  distinct from "zero skills returned."
+- A skill chip attached during an active turn is held, not dropped, and is
+  cleared only after a successful subsequent `turn/start` — the same pattern as
+  `ClearSentAttachments` — because `turn/steer` is text-only (ADR-001) and
+  cannot carry a skill mid-turn.
+- Sending `skill_approval` in the granular approval request is out of scope for
+  this plan; verification instead confirms that an unexpected approval prompt
+  triggered by skill invocation falls back to existing safe behavior (reject or
+  generic display) rather than crashing or silently proceeding.
 
 ## Implementation phases
 
@@ -95,7 +153,9 @@ without hiding the rest of the skill row.
 
 Define the v15 protocol DTO, serializer, bridge event, cache invalidation, and
 generation guard. Preserve the existing Worker discovery behavior and make the
-selected identity validation explicit.
+selected identity validation explicit. Write **ADR-009**, add
+`IWorkerBridge.ListSkillsAsync` with its `FakeWorkerBridge` counterpart, and run
+the icon cache-URI binding spike before Phase 3 begins.
 
 ### 2. Unified presentation model
 
@@ -107,7 +167,10 @@ preserving the existing command argument behavior.
 
 Add the inline grouped list, skill chip, replacement/removal behavior, keyboard
 navigation, automation names, disabled/status rows, and mutually exclusive `#` file
-overlay behavior. Keep the normal composer active after selection.
+overlay behavior. Keep the normal composer active after selection. Define the
+per-group cap and ranking rule — built-in commands stay capped at 8 as today;
+skills are capped separately with an explicit truncation indicator, since up to
+200 skills may be returned.
 
 ### 4. Turn handoff and resilience
 
@@ -121,7 +184,10 @@ Add English documentation and a matching `_ja.md` counterpart. Cover Worker,
 ViewModel, serialization, keyboard, accessibility, and XAML/theme regressions.
 Add parser-cap, redaction, strict color, dependency display, icon containment/
 symlink/format/pixel/cache-race, explicit prompt insertion, and raw-data-member
-regression tests.
+regression tests. Update `doc/slash-commands.md` (which currently states
+commands are "never sent to the model as prompt text" — no longer true for
+skills), `doc/plan.md` and `doc/task.md` (which describe a `$<skill-name>`
+trigger), and their `_ja` counterparts.
 
 ## Verification
 
@@ -137,6 +203,12 @@ regression tests.
   invalidation.
 - Confirm metadata adoption never exposes a raw path, URL, command, secret, or
   unvalidated image to Remote UI.
+- Confirm a skill chip attached mid-turn survives until the next successful
+  `turn/start` and is never silently dropped.
+- Confirm the "skills unsupported" state renders distinctly from "zero skills
+  available."
+- Confirm an unexpected skill-related approval prompt falls back to safe
+  behavior.
 
 ## Non-goals
 
@@ -147,3 +219,6 @@ regression tests.
   not included.
 - Historical issues are not reopened or rewritten; this plan supersedes only their
   invocation-surface proposals.
+- Sending `skill_approval` in the turn request.
+- A true mid-text slash trigger; the trigger stays anchored at the start of the
+  composer text.

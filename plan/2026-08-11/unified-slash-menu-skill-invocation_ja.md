@@ -30,6 +30,22 @@
   スキル行を利用不可にします。
 - `#` ファイル候補と Slash 候補は相互排他的なオーバーレイにします。
 - `/skill`、`/skills`、インライン `$skill` 呼び出しはこの UI の対象外です。
+- Slash トリガーはコンポーザーテキストの先頭(`/` が index 0)に固定します。
+  Remote UI はキャレット位置を取得できないため(ADR-001)、真の意味での
+  途中入力トリガーはこの UX では実現できません。
+- スキル候補の照合には `/` 以降のテキスト全体をクエリとして使います。
+  スキル名には空白やドットを含み得るため(`NormalizeSkillName` は両方を許容)、
+  既存のパーサのように最初の空白で分割すると `write tests` のようなスキル名に
+  到達できなくなるためです。
+- スキル名が組み込みコマンド名、または別 scope の他のスキル名と衝突する場合、
+  組み込みコマンドを先に表示し、スキル行には scope バッジを付けます。
+  実行はチップ経由で行われ自由テキストの再パースを介さないため、曖昧さは生じません。
+- スキルチップは既存の単一スロットである `SlashCommands.ActiveCommand` チップを
+  再利用しません。このチップは有効時にコンポーザーのテキストボックスを隠すためです。
+  代わりに既存の pending-attachment チップと同様のリスト形式の別スロットとし、
+  スキル選択後もコンポーザーが表示・編集可能な状態を保ちます。また、スキル候補の
+  accept では(現在の組み込みコマンドの accept とは異なり)コンポーザーのテキストを
+  クリアしません。
 
 ## 情報構造
 
@@ -45,6 +61,21 @@ automation name を持つ削除可能なチップで表示します。リスト�
 Blue、High Contrast の各テーマで Visual Studio の foreground/background リソースペアを使います。
 
 ### app-server メタデータの安全な採用
+
+本計画は、[ADR-008](adr_ja#adr-008-スキルカタログ取得-capability-probing-flattening-contract-scope)
+が `SkillInfo` 契約から明示的に除外したフィールド(`interface.iconSmall`/`iconLarge`、
+`brandColor`、`defaultPrompt`、`dependencies.tools[]`)を再採用します。ADR-008 は
+これらの再追加について「独自のセキュリティレビューを要し、単なる契約拡張ではない」と
+明記しています。そのため本計画の Phase 1 では、そのレビュー結果を記録し ADR-008 の
+除外フィールドに関する決定を正式に supersede する **ADR-009** を作成してから、
+これらのフィールドを wire 契約へ追加します。
+
+現時点で Remote UI には画像バインディングの経路が一切存在せず(すべての glyph は
+Segoe MDL2 のコードポイントであり、カスタムコンバーターは VS プロセス境界を越えて
+解決されません)、Phase 1 にはキャッシュ URI への `Image.Source` バインディングが
+Remote UI 境界を越えて実際に描画されるかを確認する spike も含めます。spike が
+失敗した場合、初期リリースは固定 glyph へのフォールバックのみとし、アイコン描画は
+後続の計画へ持ち越します。
 
 app-server の `interface` と `dependencies.tools` メタデータは、各フィールドを個別に検証し、
 安全なフォールバックを持たせたうえで採用します。
@@ -65,6 +96,10 @@ app-server の `interface` と `dependencies.tools` メタデータは、各フ�
   `description` だけとし、raw URL や command は Remote UI に公開しません。UI は badge または tooltip を
   表示するだけで、準備状態の確認、実行、インストール、自動承認は行いません。未知の type は汎用ラベルにします。
 
+アイコンキャッシュは拡張機能の `%LOCALAPPDATA%` フォルダー配下に置き、総容量を上限で
+制限し、least-recently-used のエントリから追い出します。同じプロファイルを共有する
+複数の Visual Studio インスタンスからの同時読み書きに対しても安全に動作します。
+
 すべての動的な app-server 文字列には既存の境界を適用します: Worker のログは `ISecretRedactor`、
 Extension の表示文字列は `SafeMarkdownService` を通し、raw path は Remote UI の data member にしません。
 メタデータの一つが不正でも他のフィールドまで隠さず、フィールド単位でフォールバックします。
@@ -82,6 +117,27 @@ Extension の表示文字列は `SafeMarkdownService` を通し、raw path は R
   リクエスト経路へ選択を入れないようにします。
 - 検証済みメタデータを v15 の `SkillInfo` 契約へ追加し、icon read 操作を追加します。raw path は
   Remote UI の data member には残しません。
+- `IWorkerBridge.ListSkillsAsync` を追加します(対応する `FakeWorkerBridge` の
+  テスト実装も含む)。現状、拡張機能から Worker のスキルデータへ到達する経路は
+  一切存在せず、issue #120 は Worker の RPC 境界で止まっています。
+- `Scope` は選択の検証と表示のためだけに `StartTurnRequest.Skill` に載せます。
+  app-server の `SkillUserInput` スキーマは `{ type, name, path }` のみを
+  受け付けるため、シリアライズする turn item には含めません。
+- 候補リストはキー入力のたびに `skills/list` を呼んではいけません。既存の
+  usage/rate-limit ポーリング(ADR-005)で使われている generation guard + TTL
+  パターンを再利用してカタログをキャッシュ・無効化します。
+- `skills/list` が未対応の場合(セッション内で sticky な `-32601` capability
+  probe)、メニューはセッションの残り期間、組み込みコマンドのみに degrade します。
+  この「未対応」状態は「スキル 0 件」とは視覚的・プログラム的に区別できる状態に
+  します。
+- 処理中の turn で付けたスキルチップは破棄せず保持し、後続の `turn/start` が
+  成功した場合にのみクリアします(`ClearSentAttachments` と同じパターン)。
+  `turn/steer` はテキスト専用(ADR-001)であり、turn 途中でスキルを渡す経路が
+  ないためです。
+- granular 承認リクエストへの `skill_approval` 送出は本計画の対象外とします。
+  検証では、スキル呼び出しに起因する想定外の承認プロンプトが、クラッシュしたり
+  暗黙に進行したりせず、既存の安全側動作(拒否または汎用表示)にフォールバック
+  することのみを確認します。
 
 ## 実装フェーズ
 
@@ -89,6 +145,9 @@ Extension の表示文字列は `SafeMarkdownService` を通し、raw path は R
 
 v15 プロトコル DTO、シリアライザー、bridge event、キャッシュ無効化、generation guard
 を定義します。既存の Worker 検出動作を維持し、選択した同一性の検証を明示します。
+**ADR-009** を作成し、`IWorkerBridge.ListSkillsAsync` とその `FakeWorkerBridge`
+実装を追加し、Phase 3 に入る前にアイコンキャッシュ URI バインディングの spike を
+実施します。
 
 ### 2. 統合プレゼンテーションモデル
 
@@ -99,7 +158,9 @@ wire DTO とは分離したプレゼンテーションモデルを作成しま�
 
 インラインのグループ化リスト、スキルチップ、置換・削除操作、キーボード操作、automation
 name、無効・状態行、`#` ファイル候補との相互排他を追加します。選択後も通常のコンポーザーを
-有効に保ちます。
+有効に保ちます。グループごとの上限とランキング規則を定義します。組み込みコマンドは
+現状どおり 8 件上限とし、スキルは最大 200 件返り得るため別枠で上限を設け、上限到達を
+明示する状態行を持たせます。
 
 ### 4. turn への受け渡しと堅牢性
 
@@ -111,7 +172,10 @@ name、無効・状態行、`#` ファイル候補との相互排他を追加し
 英語ドキュメントと対応する `_ja.md` を追加します。Worker、ViewModel、シリアライズ、
 キーボード、アクセシビリティ、XAML/テーマ回帰をカバーします。parser の上限、redaction、
 厳密な色、依存関係表示、icon の containment/symlink/形式/画素数/cache race、明示的な prompt
-挿入、raw data member の回帰もテストします。
+挿入、raw data member の回帰もテストします。`doc/slash-commands.md`(現在「コマンドは
+モデルへのプロンプトテキストとして送られることはない」と記載しており、スキルでは
+成り立たなくなります)、`doc/plan.md` と `doc/task.md`(`$<skill-name>` トリガーとして
+記載)、およびそれぞれの `_ja` 版を更新します。
 
 ## 検証
 
@@ -121,6 +185,9 @@ name、無効・状態行、`#` ファイル候補との相互排他を追加し
 - スクリーンショットを信頼する前に、再ビルド成果物、VSIX、配置済み DLL の hash と埋め込み XAML を検証します。
 - 処理中の turn やカタログ invalidation 後にスキルが暗黙に破棄されないことを確認します。
 - メタデータ採用によって raw path、URL、command、secret、未検証画像が Remote UI に漏れないことを確認します。
+- 処理中の turn で付けたスキルチップが、次に成功する `turn/start` まで残り、暗黙に破棄されないことを確認します。
+- 「スキル未対応」状態が「スキル 0 件」と区別可能な表示になることを確認します。
+- スキルに起因する想定外の承認プロンプトが安全側動作にフォールバックすることを確認します。
 
 ## 対象外
 
@@ -129,3 +196,5 @@ name、無効・状態行、`#` ファイル候補との相互排他を追加し
 - `iconLarge`、SVG、任意の brand-color 背景、自動 prompt 挿入・送信、依存関係の準備状態確認・実行・
   インストール・自動承認は対象外です。
 - 過去の issue は再オープン・書き換えせず、呼び出し UI の提案部分だけをこの計画で置き換えます。
+- turn リクエストへの `skill_approval` 送出。
+- 真の意味での途中入力トリガー。Slash トリガーはコンポーザーテキストの先頭に固定します。
