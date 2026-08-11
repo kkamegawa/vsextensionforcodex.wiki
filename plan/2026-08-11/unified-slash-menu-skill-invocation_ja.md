@@ -8,11 +8,9 @@
 
 ## 背景
 
-現在の拡張機能では、スキルを選択する前に専用のスキルモードへ切り替える
-必要があります。目標は ChatGPT app と同じように、組み込みコマンドとローカルで
-利用可能なスキルを一つの Slash メニューに表示する体験です。既存の Worker による
-スキル検出は取得の基準として維持し、この計画では最終的な呼び出し UI と turn input
-への受け渡しを定義します。
+現行 main で実装済みなのは Worker 側の `skills/list` 検出までで、Extension の
+スキル UI と turn input への受け渡しは未実装です。目標は ChatGPT app と同じように、
+組み込みコマンドとローカルで利用可能なスキルを一つの Slash メニューに表示する体験です。
 
 過去の [Codex カスタムスキル対応](skills-support_ja) にある呼び出し UI
 部分は、この計画で置き換えます。Worker の検出方式とプロトコル上の知見は背景として
@@ -26,8 +24,9 @@
 - 1 turn に付けられるスキルは 1 つとし、別のスキルを選ぶと現在の選択を置き換えます。
 - スキルの同一性は正確な `Name + Scope + Path` タプルで判定します。
 - 無効なスキルも選択不可の状態行として表示します。
-- 処理中の turn でスキルを暗黙に破棄しません。構造化入力を渡せる新しい turn まで
-  スキル行を利用不可にします。
+- 処理中または承認待ちの turn でもスキルを選択・置換・削除できます。スキルチップが
+  保留中は Send/steer を無効化し、待つかチップを削除するよう案内します。チップは
+  成功した次の `turn/start` の後だけ削除します。
 - `#` ファイル候補と Slash 候補は相互排他的なオーバーレイにします。
 - `/skill`、`/skills`、インライン `$skill` 呼び出しはこの UI の対象外です。
 - Slash トリガーはコンポーザーテキストの先頭(`/` が index 0)に固定します。
@@ -46,6 +45,8 @@
   スキル選択後もコンポーザーが表示・編集可能な状態を保ちます。また、スキル候補の
   accept では(現在の組み込みコマンドの accept とは異なり)コンポーザーのテキストを
   クリアしません。
+- スキル選択時は `/...` の検索文字列だけを `SetComposerText("")` で消し、通常の
+  コンポーザーは表示したままにします。`SlashCommands.ActiveCommand` は再利用しません。
 
 ## 情報構造
 
@@ -59,6 +60,13 @@
 および個別検証済みの app-server interface メタデータです。選択したスキルは安定した
 automation name を持つ削除可能なチップで表示します。リストとチップでは、Dark、Light、
 Blue、High Contrast の各テーマで Visual Studio の foreground/background リソースペアを使います。
+
+組み込み候補は既存の先頭トークン検索と上限8件を維持します。スキル候補は `/` 以降の
+残り全体（空白・dot を保持）で検索し、上限20件とします。順位は Name完全一致、表示名完全一致、
+Name/表示名前方一致、単語境界前方一致、Name/表示名部分一致、説明部分一致の順とし、同順位は
+有効状態、scope優先順位（repo、user、system、admin、unknown）、表示名、Name、Pathで安定化します。
+上限超過とWorker側のtruncatedは別々の受動的状態行で表示します。同名・同scope・別pathはraw pathを
+表示せず、`Repository 1 of 2` のような安全な suffix で区別します。
 
 ### app-server メタデータの安全な採用
 
@@ -80,7 +88,8 @@ Remote UI 境界を越えて実際に描画されるかを確認する spike も
 app-server の `interface` と `dependencies.tools` メタデータは、各フィールドを個別に検証し、
 安全なフォールバックを持たせたうえで採用します。
 
-- **`iconSmall`** のみを初期採用します。Worker はシンボリックリンク解決後も skill root 配下で
+- **`iconSmall`** は cache URI の `Image.Source` spike が成功した場合だけ初期採用します。失敗時は
+  初版を固定 glyph とし、icon DTO/RPC を v15 から除外します。成功時、Worker はシンボリックリンク解決後も skill root 配下で
   あることを検証し、PNG のみ、256 KiB 以下、512x512 以下、単一フレームという上限を適用します。
   Worker の `worker/skills/icon/read` 操作はバイト列を返し、Extension はデコード後に Extension 所有の
   SHA-256 キャッシュ PNG へ再エンコードします。Remote UI には安全なキャッシュ URI だけを渡し、raw
@@ -96,9 +105,9 @@ app-server の `interface` と `dependencies.tools` メタデータは、各フ�
   `description` だけとし、raw URL や command は Remote UI に公開しません。UI は badge または tooltip を
   表示するだけで、準備状態の確認、実行、インストール、自動承認は行いません。未知の type は汎用ラベルにします。
 
-アイコンキャッシュは拡張機能の `%LOCALAPPDATA%` フォルダー配下に置き、総容量を上限で
-制限し、least-recently-used のエントリから追い出します。同じプロファイルを共有する
-複数の Visual Studio インスタンスからの同時読み書きに対しても安全に動作します。
+アイコンキャッシュは Extension 所有の `%LOCALAPPDATA%/Kkamegawa.CodexForVisualStudio/skill-icons/v1`
+に置き、最大32ファイル・合計8 MiB、SHA-256名、atomic write、LRU、複数VSインスタンス間のlockを適用します。
+lock timeout、破損、無効画像では固定 glyph にフォールバックします。
 
 すべての動的な app-server 文字列には既存の境界を適用します: Worker のログは `ISecretRedactor`、
 Extension の表示文字列は `SafeMarkdownService` を通し、raw path は Remote UI の data member にしません。
@@ -113,8 +122,8 @@ Extension の表示文字列は `SafeMarkdownService` を通し、raw path は R
   `turn/start` の直前に検証します。
 - 選択した正確な同一性を最新カタログに対して検証し、古い行を信頼したり選択を暗黙に
   破棄したりしません。
-- 処理中の turn では既存のコンポーザー状態を保ちますが、構造化スキル入力を渡せない
-  リクエスト経路へ選択を入れないようにします。
+- 処理中の turn では既存のコンポーザー状態を保ち、保留中のスキルをtext-onlyの
+  `turn/steer` 経路へ入れないようにします。次の成功した `turn/start` までチップを保持します。
 - 検証済みメタデータを v15 の `SkillInfo` 契約へ追加し、icon read 操作を追加します。raw path は
   Remote UI の data member には残しません。
 - `IWorkerBridge.ListSkillsAsync` を追加します(対応する `FakeWorkerBridge` の
@@ -143,29 +152,29 @@ Extension の表示文字列は `SafeMarkdownService` を通し、raw path は R
 
 ### 1. 契約と Worker bridge
 
-v15 プロトコル DTO、シリアライザー、bridge event、キャッシュ無効化、generation guard
-を定義します。既存の Worker 検出動作を維持し、選択した同一性の検証を明示します。
-**ADR-009** を作成し、`IWorkerBridge.ListSkillsAsync` とその `FakeWorkerBridge`
-実装を追加し、Phase 3 に入る前にアイコンキャッシュ URI バインディングの spike を
-実施します。
+v15 プロトコル DTO、シリアライザー、bridge event、60秒のWorker正本キャッシュ、
+`skills/changed` 無効化、generation guard、`turn/start` 直前の有効な完全同一性検証を定義します。
+app-serverのskill itemにはScopeをシリアライズしません。**ADR-009** を作成し、
+`IWorkerBridge.ListSkillsAsync` とその `FakeWorkerBridge` 実装を追加します。アイコンRPC/cacheはspike成功まで保留します。
 
 ### 2. 統合プレゼンテーションモデル
 
-wire DTO とは分離したプレゼンテーションモデルを作成します。既存のコマンド引数動作を
-保ったまま、組み込みコマンド定義と Worker のスキルカタログを一つの候補ソースへ統合します。
+wire DTO とは分離したプレゼンテーションモデルを作成します。組み込み候補8件、スキル候補20件、
+読み込み中・空・unsupported・失敗・truncated行、scope badge、決定的な順位を持つ一つの仮想化
+ListBoxへ統合します。
 
 ### 3. コンポーザー操作
 
-インラインのグループ化リスト、スキルチップ、置換・削除操作、キーボード操作、automation
-name、無効・状態行、`#` ファイル候補との相互排他を追加します。選択後も通常のコンポーザーを
-有効に保ちます。グループごとの上限とランキング規則を定義します。組み込みコマンドは
-現状どおり 8 件上限とし、スキルは最大 200 件返り得るため別枠で上限を設け、上限到達を
-明示する状態行を持たせます。
+インラインのグループ化リスト、独立した一枠のPendingSkillチップ、置換・削除操作、キーボード操作、
+automation name、無効・状態行、メタデータ表示、`#` ファイル候補との相互排他を追加します。選択時は
+`SetComposerText("")` でSlash検索だけを消し、通常のコンポーザーを表示し続けます。
+組み込みは8件、スキルは20件までとし、上限到達理由を状態行で区別します。
 
 ### 4. turn への受け渡しと堅牢性
 
-選択を `turn/start` に接続し、古いまたは無効な同一性を拒否します。読み込み中・エラー・
-上限到達状態を扱い、古い generation の結果で `SkillsChanged` が UI を再投入しないようにします。
+選択を `turn/start` に接続し、古い・無効・unsupportedな同一性を拒否します。保留中はsteerを無効化し、
+成功時だけチップを消去します。読み込み中・エラー・上限到達状態を扱い、古い generation の結果で
+`SkillsChanged` が UI を再投入しないようにします。
 
 ### 5. ドキュメントとテスト
 
@@ -188,6 +197,7 @@ name、無効・状態行、`#` ファイル候補との相互排他を追加し
 - 処理中の turn で付けたスキルチップが、次に成功する `turn/start` まで残り、暗黙に破棄されないことを確認します。
 - 「スキル未対応」状態が「スキル 0 件」と区別可能な表示になることを確認します。
 - スキルに起因する想定外の承認プロンプトが安全側動作にフォールバックすることを確認します。
+- 処理中の turn やカタログ invalidation 後もチップが暗黙に破棄されないことを確認します。
 
 ## 対象外
 

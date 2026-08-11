@@ -26,8 +26,9 @@ useful background and are not rewritten.
 - One skill may be attached per turn; selecting another replaces the current selection.
 - Skill identity is the exact `Name + Scope + Path` tuple.
 - Disabled skills remain visible as non-selectable status rows.
-- Busy turns do not silently drop a skill; skill rows remain unavailable until a new
-  turn can carry the structured input.
+- Busy/WaitingForApproval turns allow skill selection, replacement, and removal. While
+  a skill is pending, Send/steer is disabled and the user is told to wait or remove
+  the chip. The chip is cleared only after a successful subsequent `turn/start`.
 - `#` file suggestions and slash candidates are mutually exclusive overlays.
 - `/skill`, `/skills`, and inline `$skill` invocation are out of scope for this UX.
 - The slash trigger stays anchored at the start of the composer text (`/` at
@@ -62,6 +63,15 @@ metadata. A selected skill is represented by a removable chip with a stable
 automation name. The list and chip must use Visual Studio theme
 foreground/background resource pairs in Dark, Light, Blue, and High Contrast themes.
 
+Built-in rows use the existing first-token filter and cap of 8. Skill rows use the
+complete remainder after `/` (spaces and dots preserved) and cap at 20. Ranking is
+exact name, exact display name, name/display prefix, word-boundary prefix,
+name/display substring, then description substring; ties use enabled state, scope
+priority (`repo`, `user`, `system`, `admin`, `unknown`), display name, name, and path.
+Rows beyond the cap and Worker-level truncation are represented by separate passive
+status rows. Scope badges and safe `Repository 1 of 2`-style suffixes disambiguate
+collisions without exposing raw paths.
+
 ### Safe app-server metadata adoption
 
 This plan re-adopts fields that [ADR-008](adr#adr-008-skills-catalog-retrieval--capability-probing-flattening-and-contract-scope)
@@ -82,7 +92,9 @@ icon rendering is deferred to a follow-up plan.
 The app-server `interface` and `dependencies.tools` metadata is adopted with
 independent field validation and safe fallbacks:
 
-- **`iconSmall`** is the only icon accepted initially. The Worker resolves it under
+- **`iconSmall`** is the only icon accepted initially. A cache-URI `Image.Source` spike
+  must pass first; otherwise the initial release uses a fixed glyph and omits icon
+  DTO/RPC fields. When enabled, the Worker resolves it under
   the skill root (including symlink containment), accepts PNG only, and enforces a
   256 KiB, 512x512, single-frame cap. A Worker `worker/skills/icon/read` operation
   returns bytes; the Extension decodes and re-encodes them into an extension-owned
@@ -100,7 +112,12 @@ independent field validation and safe fallbacks:
   entries with `type`, `value`, and `description`; raw URL and command fields are
   not exposed to Remote UI. The UI shows a badge or tooltip, performs no readiness
   check, execution, installation, or auto-approval, and maps unknown types to a
-  generic label.
+  generic label. Dependency values are plain text and are not links.
+
+The icon cache is Extension-owned at `%LOCALAPPDATA%/Kkamegawa.CodexForVisualStudio/skill-icons/v1`,
+with a maximum of 32 files and 8 MiB total, SHA-256 names, atomic writes, LRU eviction,
+and a cross-instance lock. A lock timeout, corrupt file, or invalid image always falls
+back to the fixed glyph.
 
 The icon cache lives under the extension's `%LOCALAPPDATA%` folder, is capped
 in total size, evicts least-recently-used entries, and stays safe under
@@ -121,8 +138,9 @@ without hiding the rest of the skill row.
   validation immediately before `turn/start`.
 - Validate the selected exact identity against the current catalog; never trust a
   stale row or silently discard a selection.
-- During a busy turn, keep the existing composer state but prevent a skill selection
-  from entering a request path that cannot carry structured skill input.
+- During a busy turn, permit skill selection but prevent a pending skill from entering
+  a text-only `turn/steer` path; the composer remains intact and the chip is held for
+  the next successful `turn/start`.
 - Add the validated metadata fields to the v15 `SkillInfo` contract and add the icon
   read operation; keep raw path values out of Remote UI data members.
 - Add `IWorkerBridge.ListSkillsAsync` (and the matching `FakeWorkerBridge` test
@@ -151,30 +169,30 @@ without hiding the rest of the skill row.
 
 ### 1. Contract and Worker bridge
 
-Define the v15 protocol DTO, serializer, bridge event, cache invalidation, and
-generation guard. Preserve the existing Worker discovery behavior and make the
-selected identity validation explicit. Write **ADR-009**, add
-`IWorkerBridge.ListSkillsAsync` with its `FakeWorkerBridge` counterpart, and run
-the icon cache-URI binding spike before Phase 3 begins.
+Define the v15 protocol DTO, serializer, bridge event, Worker-authoritative 60-second
+cache, `skills/changed` invalidation, generation guard, and exact enabled-identity
+validation immediately before `turn/start`. `Scope` is not serialized in the
+app-server skill item. Write **ADR-009**, add `IWorkerBridge.ListSkillsAsync` with
+its `FakeWorkerBridge` counterpart, and keep icon RPC/cache work behind the spike gate.
 
 ### 2. Unified presentation model
 
-Create a presentation model separate from the wire DTO. Merge built-in command
-definitions and the Worker skill catalog into one filtered candidate source while
-preserving the existing command argument behavior.
+Create a presentation model separate from the wire DTO. Merge built-in definitions and
+the Worker snapshot into one virtualized ListBox with built-in cap 8, skill cap 20,
+loading/empty/unsupported/failed/truncated rows, scope badges, and deterministic rank.
 
 ### 3. Composer interaction
 
-Add the inline grouped list, skill chip, replacement/removal behavior, keyboard
-navigation, automation names, disabled/status rows, and mutually exclusive `#` file
-overlay behavior. Keep the normal composer active after selection. Define the
-per-group cap and ranking rule — built-in commands stay capped at 8 as today;
-skills are capped separately with an explicit truncation indicator, since up to
-200 skills may be returned.
+Add the inline grouped list, independent one-slot PendingSkill chip, replacement/removal
+behavior, keyboard/accessibility rules, disabled/status rows, metadata controls, and
+mutually exclusive `#` overlay behavior. Accept clears only the slash query via
+`SetComposerText("")`; the normal composer remains visible.
+Built-ins stay capped at 8 and skills at 20 with an explicit truncation indicator.
 
 ### 4. Turn handoff and resilience
 
-Wire the selection into `turn/start`, reject stale or disabled identities, handle
+Wire the selection into `turn/start`, reject stale/disabled/unsupported identities,
+block steer while a skill is pending, clear only after successful start, handle
 loading/error/truncated states, and ensure `SkillsChanged` cannot repopulate the UI
 from an older generation.
 
@@ -203,12 +221,10 @@ trigger), and their `_ja` counterparts.
   invalidation.
 - Confirm metadata adoption never exposes a raw path, URL, command, secret, or
   unvalidated image to Remote UI.
-- Confirm a skill chip attached mid-turn survives until the next successful
-  `turn/start` and is never silently dropped.
-- Confirm the "skills unsupported" state renders distinctly from "zero skills
-  available."
-- Confirm an unexpected skill-related approval prompt falls back to safe
-  behavior.
+- Confirm the skill chip is retained during Busy and is not silently dropped when a
+  catalog generation changes or a turn start fails.
+- Confirm the "skills unsupported" state renders distinctly from "zero skills available."
+- Confirm an unexpected skill-related approval prompt falls back to safe behavior.
 
 ## Non-goals
 
