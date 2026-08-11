@@ -4,6 +4,9 @@ Date: 2026-08-04
 Tracking: [Issue #119](https://github.com/kkamegawa/vsextensionforcodex/issues/119), sub-issues [#120](https://github.com/kkamegawa/vsextensionforcodex/issues/120), [#121](https://github.com/kkamegawa/vsextensionforcodex/issues/121), [#122](https://github.com/kkamegawa/vsextensionforcodex/issues/122), [#123](https://github.com/kkamegawa/vsextensionforcodex/issues/123), [#124](https://github.com/kkamegawa/vsextensionforcodex/issues/124), [#125](https://github.com/kkamegawa/vsextensionforcodex/issues/125), [#126](https://github.com/kkamegawa/vsextensionforcodex/issues/126), and [#127](https://github.com/kkamegawa/vsextensionforcodex/issues/127)
 Status: Implementation review completed; remediation planned on 2026-08-06
 
+> **Invocation UX superseded:** The invocation-surface portions of this historical
+> plan are superseded by [Unify Built-in Commands and Skill Invocation in the Slash Menu](../2026-08-11/unified-slash-menu-skill-invocation), tracked by [Issue #140](https://github.com/kkamegawa/vsextensionforcodex/issues/140).
+
 ## Summary
 
 Add Codex custom skills support per `doc/task.md` Phase 3.2: `skills/list` retrieval

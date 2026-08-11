@@ -4,6 +4,8 @@
 追跡: [Issue #119](https://github.com/kkamegawa/vsextensionforcodex/issues/119)、sub-issue [#120](https://github.com/kkamegawa/vsextensionforcodex/issues/120)、[#121](https://github.com/kkamegawa/vsextensionforcodex/issues/121)、[#122](https://github.com/kkamegawa/vsextensionforcodex/issues/122)、[#123](https://github.com/kkamegawa/vsextensionforcodex/issues/123)、[#124](https://github.com/kkamegawa/vsextensionforcodex/issues/124)、[#125](https://github.com/kkamegawa/vsextensionforcodex/issues/125)、[#126](https://github.com/kkamegawa/vsextensionforcodex/issues/126)、[#127](https://github.com/kkamegawa/vsextensionforcodex/issues/127)
 状態: 実装レビュー完了、2026-08-06 に修正計画を追加
 
+> **呼び出し UI の置き換え:** この履歴計画の呼び出し UI 部分は、[組み込みコマンドとスキル呼び出しを Slash メニューへ統合](../2026-08-11/unified-slash-menu-skill-invocation_ja) に置き換えます。[Issue #140](https://github.com/kkamegawa/vsextensionforcodex/issues/140) で追跡します。
+
 ## 概要
 
 `doc/task.md` Phase 3.2 に基づき Codex custom skills 対応を追加する: キャッシュ付きの
