@@ -1,6 +1,6 @@
 # Unify Built-in Commands and Skill Invocation in the Slash Menu
 
-[日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/plan-2026-08-11-unified-slash-menu-skill-invocation_ja)
+[日本語](unified-slash-menu-skill-invocation_ja)
 
 Date: 2026-08-11
 Tracking: [Issue #140](https://github.com/kkamegawa/vsextensionforcodex/issues/140)
@@ -14,7 +14,7 @@ where built-in commands and locally available skills are presented together. The
 existing Worker skills discovery remains the retrieval baseline; this plan defines
 the final invocation surface and its turn-input handoff.
 
-The invocation portions of the historical [Codex Custom Skills Support](https://github.com/kkamegawa/vsextensionforcodex/wiki/plan-2026-08-04-skills-support)
+The invocation portions of the historical [Codex Custom Skills Support](skills-support)
 plan are superseded by this plan. Its Worker discovery and protocol findings remain
 useful background and are not rewritten.
 
