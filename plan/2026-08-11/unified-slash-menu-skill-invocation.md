@@ -40,11 +40,40 @@ The candidate list is a single virtualized `ListBox` with deterministic grouping
 3. Passive status rows for loading, empty, disabled, truncated, and error states.
 
 Skill rows expose only the information needed to choose safely: display name,
-description, scope, and enabled state. Server icon, brand, default prompt, and tool
-metadata are deliberately omitted from the first selector surface. A selected skill
-is represented by a removable chip with a stable automation name. The list and chip
-must use Visual Studio theme foreground/background resource pairs in Dark, Light,
-Blue, and High Contrast themes.
+description, scope, enabled state, and independently validated app-server interface
+metadata. A selected skill is represented by a removable chip with a stable
+automation name. The list and chip must use Visual Studio theme
+foreground/background resource pairs in Dark, Light, Blue, and High Contrast themes.
+
+### Safe app-server metadata adoption
+
+The app-server `interface` and `dependencies.tools` metadata is adopted with
+independent field validation and safe fallbacks:
+
+- **`iconSmall`** is the only icon accepted initially. The Worker resolves it under
+  the skill root (including symlink containment), accepts PNG only, and enforces a
+  256 KiB, 512x512, single-frame cap. A Worker `worker/skills/icon/read` operation
+  returns bytes; the Extension decodes and re-encodes them into an extension-owned
+  SHA-256 cache. Remote UI receives only a safe cache URI, never a raw path. Invalid
+  or unavailable icons use a fixed glyph. `iconLarge` and SVG are out of scope.
+- **`brandColor`** is accepted only as strict `#RRGGBB`, normalized before use, and
+  applied only to a small accent or glyph decoration. It is never used as arbitrary
+  text background. High Contrast always uses Visual Studio theme resources.
+- **`defaultPrompt`** is passed through `ISecretRedactor`, control characters are
+  removed, and length is capped at 4096 before `SafeMarkdownService` rendering in
+  the Extension. It is shown as an optional suggestion after the skill chip and is
+  inserted only after an explicit user action when the composer is empty; it never
+  overwrites text or auto-sends.
+- **`dependencies.tools`** is display-only metadata. The contract exposes at most 16
+  entries with `type`, `value`, and `description`; raw URL and command fields are
+  not exposed to Remote UI. The UI shows a badge or tooltip, performs no readiness
+  check, execution, installation, or auto-approval, and maps unknown types to a
+  generic label.
+
+All dynamic app-server text follows the existing boundary: Worker logs use
+`ISecretRedactor`, Extension display text uses `SafeMarkdownService`, and raw paths
+are not Remote UI data members. A malformed metadata field falls back independently
+without hiding the rest of the skill row.
 
 ## Protocol and state contract
 
@@ -57,6 +86,8 @@ Blue, and High Contrast themes.
   stale row or silently discard a selection.
 - During a busy turn, keep the existing composer state but prevent a skill selection
   from entering a request path that cannot carry structured skill input.
+- Add the validated metadata fields to the v15 `SkillInfo` contract and add the icon
+  read operation; keep raw path values out of Remote UI data members.
 
 ## Implementation phases
 
@@ -88,6 +119,9 @@ from an older generation.
 
 Add English documentation and a matching `_ja.md` counterpart. Cover Worker,
 ViewModel, serialization, keyboard, accessibility, and XAML/theme regressions.
+Add parser-cap, redaction, strict color, dependency display, icon containment/
+symlink/format/pixel/cache-race, explicit prompt insertion, and raw-data-member
+regression tests.
 
 ## Verification
 
@@ -101,10 +135,15 @@ ViewModel, serialization, keyboard, accessibility, and XAML/theme regressions.
   screenshots.
 - Confirm no skill is silently dropped during a busy turn or after a catalog
   invalidation.
+- Confirm metadata adoption never exposes a raw path, URL, command, secret, or
+  unvalidated image to Remote UI.
 
 ## Non-goals
 
 - No separate skills panel or mode/toggle is introduced by this plan.
 - No new NuGet package, `.vsct` command, or in-process extension package is required.
+- `iconLarge`, SVG, arbitrary brand-color backgrounds, automatic prompt insertion or
+  send, dependency readiness checks, execution, installation, and auto-approval are
+  not included.
 - Historical issues are not reopened or rewritten; this plan supersedes only their
   invocation-surface proposals.

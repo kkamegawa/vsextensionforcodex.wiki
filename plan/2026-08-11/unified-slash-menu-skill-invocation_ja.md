@@ -39,11 +39,35 @@
 2. `Skills` ヘッダーとスキル行。
 3. 読み込み中、空、無効、上限到達、エラーを表す受動的な状態行。
 
-スキル行には安全に選ぶために必要な情報だけを表示します: 表示名、説明、scope、
-有効状態です。サーバー提供のアイコン、ブランド、既定プロンプト、ツールメタデータは
-最初の選択 UI から意図的に除外します。選択したスキルは安定した automation name を
-持つ削除可能なチップで表示します。リストとチップでは、Dark、Light、Blue、High
-Contrast の各テーマで Visual Studio の foreground/background リソースペアを使います。
+スキル行には安全に選ぶために必要な情報だけを表示します: 表示名、説明、scope、有効状態、
+および個別検証済みの app-server interface メタデータです。選択したスキルは安定した
+automation name を持つ削除可能なチップで表示します。リストとチップでは、Dark、Light、
+Blue、High Contrast の各テーマで Visual Studio の foreground/background リソースペアを使います。
+
+### app-server メタデータの安全な採用
+
+app-server の `interface` と `dependencies.tools` メタデータは、各フィールドを個別に検証し、
+安全なフォールバックを持たせたうえで採用します。
+
+- **`iconSmall`** のみを初期採用します。Worker はシンボリックリンク解決後も skill root 配下で
+  あることを検証し、PNG のみ、256 KiB 以下、512x512 以下、単一フレームという上限を適用します。
+  Worker の `worker/skills/icon/read` 操作はバイト列を返し、Extension はデコード後に Extension 所有の
+  SHA-256 キャッシュ PNG へ再エンコードします。Remote UI には安全なキャッシュ URI だけを渡し、raw
+  path は渡しません。無効または取得不能なアイコンは固定 glyph にフォールバックします。
+  `iconLarge` と SVG は対象外です。
+- **`brandColor`** は厳密な `#RRGGBB` のみ受け付け、正規化後に小さなアクセントまたは glyph の装飾
+  にだけ使います。任意のテキスト背景には使いません。High Contrast では常に Visual Studio の
+  theme resource を使います。
+- **`defaultPrompt`** は `ISecretRedactor` を通し、制御文字を除去し、4096 文字で切り詰めた後、
+  Extension の `SafeMarkdownService` で表示します。スキルチップの後に任意の候補として表示し、
+  コンポーザーが空の場合にユーザーが明示操作したときだけ挿入します。既存テキストの上書きや自動送信はしません。
+- **`dependencies.tools`** は表示専用メタデータです。契約で公開するのは最大16件の `type`、`value`、
+  `description` だけとし、raw URL や command は Remote UI に公開しません。UI は badge または tooltip を
+  表示するだけで、準備状態の確認、実行、インストール、自動承認は行いません。未知の type は汎用ラベルにします。
+
+すべての動的な app-server 文字列には既存の境界を適用します: Worker のログは `ISecretRedactor`、
+Extension の表示文字列は `SafeMarkdownService` を通し、raw path は Remote UI の data member にしません。
+メタデータの一つが不正でも他のフィールドまで隠さず、フィールド単位でフォールバックします。
 
 ## プロトコルと状態の契約
 
@@ -56,6 +80,8 @@ Contrast の各テーマで Visual Studio の foreground/background リソース
   破棄したりしません。
 - 処理中の turn では既存のコンポーザー状態を保ちますが、構造化スキル入力を渡せない
   リクエスト経路へ選択を入れないようにします。
+- 検証済みメタデータを v15 の `SkillInfo` 契約へ追加し、icon read 操作を追加します。raw path は
+  Remote UI の data member には残しません。
 
 ## 実装フェーズ
 
@@ -83,7 +109,9 @@ name、無効・状態行、`#` ファイル候補との相互排他を追加し
 ### 5. ドキュメントとテスト
 
 英語ドキュメントと対応する `_ja.md` を追加します。Worker、ViewModel、シリアライズ、
-キーボード、アクセシビリティ、XAML/テーマ回帰をカバーします。
+キーボード、アクセシビリティ、XAML/テーマ回帰をカバーします。parser の上限、redaction、
+厳密な色、依存関係表示、icon の containment/symlink/形式/画素数/cache race、明示的な prompt
+挿入、raw data member の回帰もテストします。
 
 ## 検証
 
@@ -92,9 +120,12 @@ name、無効・状態行、`#` ファイル候補との相互排他を追加し
 - 狭い幅と 200% DPI の Experimental Instance で Dark、Light、Blue、High Contrast のスクリーンショットを確認します。
 - スクリーンショットを信頼する前に、再ビルド成果物、VSIX、配置済み DLL の hash と埋め込み XAML を検証します。
 - 処理中の turn やカタログ invalidation 後にスキルが暗黙に破棄されないことを確認します。
+- メタデータ採用によって raw path、URL、command、secret、未検証画像が Remote UI に漏れないことを確認します。
 
 ## 対象外
 
 - この計画では別のスキルパネルや mode/toggle を追加しません。
 - 新しい NuGet パッケージ、`.vsct` コマンド、in-process 拡張パッケージは必要ありません。
+- `iconLarge`、SVG、任意の brand-color 背景、自動 prompt 挿入・送信、依存関係の準備状態確認・実行・
+  インストール・自動承認は対象外です。
 - 過去の issue は再オープン・書き換えせず、呼び出し UI の提案部分だけをこの計画で置き換えます。
