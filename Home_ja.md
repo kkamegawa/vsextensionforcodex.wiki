@@ -22,7 +22,7 @@
 | [Fix Missing Slash-Command Candidates](plan/2026-07-18/fix-missing-slash-command-candidates) | 2026-07-18 | [Issue #51](https://github.com/kkamegawa/vsextensionforcodex/issues/51) | — |
 | [File Attachment Support](plan/2026-07-19/file-attachment-support_ja) | 2026-07-19 | [Issue #67](https://github.com/kkamegawa/vsextensionforcodex/issues/67) | [English](plan/2026-07-19/file-attachment-support) |
 | [Codex カスタムスキル対応](skills-support_ja) | 2026-08-04 | [Issue #119](https://github.com/kkamegawa/vsextensionforcodex/issues/119) | [English](skills-support) |
-| [統合 Slash メニューとスキル呼び出し](plan/2026-08-11/unified-slash-menu-skill-invocation_ja) | 2026-08-11 | [Issue #140](https://github.com/kkamegawa/vsextensionforcodex/issues/140) | [English](plan/2026-08-11/unified-slash-menu-skill-invocation) |
+| [統合 Slash メニューとスキル呼び出し](https://github.com/kkamegawa/vsextensionforcodex/wiki/plan-2026-08-11-unified-slash-menu-skill-invocation_ja) | 2026-08-11 | [Issue #140](https://github.com/kkamegawa/vsextensionforcodex/issues/140) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/plan-2026-08-11-unified-slash-menu-skill-invocation) |
 
 ### custom skills の修正作業
 

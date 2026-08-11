@@ -5,7 +5,7 @@ Tracking: [Issue #119](https://github.com/kkamegawa/vsextensionforcodex/issues/1
 Status: Implementation review completed; remediation planned on 2026-08-06
 
 > **Invocation UX superseded:** The invocation-surface portions of this historical
-> plan are superseded by [Unify Built-in Commands and Skill Invocation in the Slash Menu](../2026-08-11/unified-slash-menu-skill-invocation), tracked by [Issue #140](https://github.com/kkamegawa/vsextensionforcodex/issues/140).
+> plan are superseded by [Unify Built-in Commands and Skill Invocation in the Slash Menu](https://github.com/kkamegawa/vsextensionforcodex/wiki/plan-2026-08-11-unified-slash-menu-skill-invocation), tracked by [Issue #140](https://github.com/kkamegawa/vsextensionforcodex/issues/140).
 
 ## Summary
 

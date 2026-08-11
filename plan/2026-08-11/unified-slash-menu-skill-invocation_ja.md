@@ -1,6 +1,6 @@
 # 組み込みコマンドとスキル呼び出しを Slash メニューへ統合
 
-[English](unified-slash-menu-skill-invocation)
+[English](https://github.com/kkamegawa/vsextensionforcodex/wiki/plan-2026-08-11-unified-slash-menu-skill-invocation)
 
 日付: 2026-08-11
 追跡: [Issue #140](https://github.com/kkamegawa/vsextensionforcodex/issues/140)
@@ -14,7 +14,7 @@
 スキル検出は取得の基準として維持し、この計画では最終的な呼び出し UI と turn input
 への受け渡しを定義します。
 
-過去の [Codex カスタムスキル対応](../2026-08-04/skills-support_ja) にある呼び出し UI
+過去の [Codex カスタムスキル対応](https://github.com/kkamegawa/vsextensionforcodex/wiki/plan-2026-08-04-skills-support_ja) にある呼び出し UI
 部分は、この計画で置き換えます。Worker の検出方式とプロトコル上の知見は背景として
 有効なため、書き換えずに残します。
 
