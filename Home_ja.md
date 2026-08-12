@@ -60,6 +60,7 @@ custom skills 計画には、2026-08-06 に stacked PR 8 件の採用済みレ�
 |---|---|---|---|
 | [コマンド出力の折りたたみ](plan/2026-07-20/collapse-command-output_ja) | 2026-07-20 | [Issue #80](https://github.com/kkamegawa/vsextensionforcodex/issues/80) | [English](plan/2026-07-20/collapse-command-output) |
 | [残りUsage Flyout](plan/2026-07-20/usage-popup_ja) | 2026-07-20 | [Issue #87](https://github.com/kkamegawa/vsextensionforcodex/issues/87) | [English](plan/2026-07-20/usage-popup) |
+| [会話ターン終了後のCodex残量更新](plan/2026-08-12/refresh-usage-after-turn_ja) | 2026-08-12 | [Issue #143](https://github.com/kkamegawa/vsextensionforcodex/issues/143) | [English](plan/2026-08-12/refresh-usage-after-turn) |
 
 ## プロジェクトScaffold
 

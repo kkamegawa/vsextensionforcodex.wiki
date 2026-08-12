@@ -60,6 +60,7 @@ order so each PR remains independently reviewable:
 |---|---|---|---|
 | [Collapsible Command Output](plan/2026-07-20/collapse-command-output) | 2026-07-20 | [Issue #80](https://github.com/kkamegawa/vsextensionforcodex/issues/80) | [日本語](plan/2026-07-20/collapse-command-output_ja) |
 | [Remaining Usage Flyout](plan/2026-07-20/usage-popup) | 2026-07-20 | [Issue #87](https://github.com/kkamegawa/vsextensionforcodex/issues/87) | [日本語](plan/2026-07-20/usage-popup_ja) |
+| [Refresh Codex Usage After Conversation Turns](plan/2026-08-12/refresh-usage-after-turn) | 2026-08-12 | [Issue #143](https://github.com/kkamegawa/vsextensionforcodex/issues/143) | [日本語](plan/2026-08-12/refresh-usage-after-turn_ja) |
 
 ## Project Scaffold
 
