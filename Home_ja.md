@@ -18,7 +18,7 @@
 
 | 計画 | 日付 | 追跡 | English |
 |---|---|---|---|
-| [Codex App Server 更新とリモート接続](plan/2026-09-20/codex-app-server-update-and-remote-connection_ja) | 2026-09-20 | [Issue #149](https://github.com/kkamegawa/vsextensionforcodex/issues/149) | [English](plan/2026-09-20/codex-app-server-update-and-remote-connection) |
+| [Codex App Server 更新とリモート接続](https://github.com/kkamegawa/vsextensionforcodex/wiki/Codex-App-Server-Update-and-Remote-Connection_ja) | 2026-09-20 | [#149](https://github.com/kkamegawa/vsextensionforcodex/issues/149)<br>[#150](https://github.com/kkamegawa/vsextensionforcodex/issues/150)<br>[#151](https://github.com/kkamegawa/vsextensionforcodex/issues/151)<br>[#152](https://github.com/kkamegawa/vsextensionforcodex/issues/152)<br>[#153](https://github.com/kkamegawa/vsextensionforcodex/issues/153)<br>[#154](https://github.com/kkamegawa/vsextensionforcodex/issues/154)<br>[#155](https://github.com/kkamegawa/vsextensionforcodex/issues/155)<br>[#156](https://github.com/kkamegawa/vsextensionforcodex/issues/156) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/Codex-App-Server-Update-and-Remote-Connection) |
 
 ## スラッシュコマンド・コンポーザー
 

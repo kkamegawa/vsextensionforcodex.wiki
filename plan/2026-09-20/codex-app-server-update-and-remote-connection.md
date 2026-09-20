@@ -1,6 +1,6 @@
 # Codex App Server Update and Remote Connection
 
-[日本語](codex-app-server-update-and-remote-connection_ja)
+[日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/Codex-App-Server-Update-and-Remote-Connection_ja)
 
 ## Summary
 
