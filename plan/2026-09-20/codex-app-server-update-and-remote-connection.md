@@ -2,50 +2,272 @@
 
 [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/Codex-App-Server-Update-and-Remote-Connection_ja)
 
+> Approved plan recorded on 2026-09-20. Implementation is tracked by parent Issue [#149](https://github.com/kkamegawa/vsextensionforcodex/issues/149) and seven child Issues.
+
 ## Summary
 
-Update the Visual Studio extension's Codex App Server integration while preserving local stdio as the default. The work adds secure, explicitly enabled WebSocket connections to already running servers, reconnect and history recovery, exact server-request routing, richer approval and MCP interaction, and the app-server capabilities needed for daily use.
+Update the Visual Studio extension's existing C# integration with `codex app-server` for the CLI 0.154.0 contract and add secure, explicitly enabled connections to an already running remote App Server. Local stdio remains the default. The work includes exact request dispatch, event-order safety, remote transport, root mapping and state isolation, reconnect and history recovery, asynchronous questions and scoped permissions, MCP interaction, daily-use events, shell execution, typed artifacts, Windows sandbox status, and integrated release validation.
 
-## Tracking
+## Background and decisions
 
-| Type | Issue |
+The extension already uses `codex app-server`, so migration from the deprecated MCP Server is not required. Python SDK changes such as `.params` and `HookMetadata.root` do not directly affect this C# repository. Event order, history reads, request shapes, capability behavior, and error handling do affect it and must be validated against the App Server contract.
+
+The approved operating model is:
+
+- Keep **Extension → local Worker**. The Worker selects local stdio or WebSocket and shares JSON-RPC dispatch, limits, pending-request cleanup, and shutdown behavior across transports.
+- Local stdio remains the default and owns its child process.
+- A remote profile connects to an already running server. Server startup, update, SSH/tunnel management, and file synchronization remain external responsibilities.
+- Remote transport is explicit because upstream WebSocket support is experimental.
+- The Visual Studio host and remote server already expose the same working tree. A configured local root maps to a configured server root; the extension does not synchronize files.
+- `wss` is used for remote hosts. Plain `ws` is restricted to loopback. Authentication reads a bearer token from a file, and certificate validation cannot be disabled.
+
+## Priority and tracking
+
+| Priority | Area | Tracking |
+|---|---|---|
+| Critical | Exact request dispatch; unknown requests must not fall through to generic approval | [#150](https://github.com/kkamegawa/vsextensionforcodex/issues/150) |
+| Critical | Connection-generation and turn-order races | [#150](https://github.com/kkamegawa/vsextensionforcodex/issues/150) |
+| High | CLI 0.154.0 schema baseline, initialization metadata, capability declaration and detection | [#150](https://github.com/kkamegawa/vsextensionforcodex/issues/150) |
+| High | Secure remote connection, connection ownership, diagnostics, and read-only retry | [#151](https://github.com/kkamegawa/vsextensionforcodex/issues/151) |
+| High | Local/server path mapping and connection/account/root state partitioning | [#152](https://github.com/kkamegawa/vsextensionforcodex/issues/152) |
+| High | Reconnect, draft retention, paged history, and uncertain-mutation handling | [#153](https://github.com/kkamegawa/vsextensionforcodex/issues/153) |
+| High | Asynchronous questions, partial permissions, MCP forms/authentication, and secret input | [#154](https://github.com/kkamegawa/vsextensionforcodex/issues/154) |
+| High | Plan/thread/config/model/MCP state and typed artifact presentation | [#155](https://github.com/kkamegawa/vsextensionforcodex/issues/155) |
+| Medium | Model modalities, reasoning levels, explicit shell execution, and independent timeouts | [#155](https://github.com/kkamegawa/vsextensionforcodex/issues/155) |
+| Medium | Local Windows sandbox setup status and mapped image/file actions | [#155](https://github.com/kkamegawa/vsextensionforcodex/issues/155) |
+| Release gate | Contract, race, recovery, remote, interaction, UI, build, package, and Experimental Instance evidence | [#156](https://github.com/kkamegawa/vsextensionforcodex/issues/156) |
+
+## Architecture and security invariants
+
+- Treat every App Server message as untrusted input. Sanitize displayed text, redact logs, and bound text, arrays, history pages, command output, and image previews.
+- Route destructive operations through the existing approval policy.
+- Determine feature support from implemented client capabilities, the known contract, read-only API results, and `-32601`. Do not call a mutating API merely to probe support.
+- Never automatically resend user input, approval answers, MCP submissions, shell commands, or other mutations when delivery is uncertain.
+- Partition skills, models, usage, approval records, selected conversation, drafts, and recovered history by connection profile, account, and working root.
+- Remote sandbox policy is enforced by the remote server. Local protected-directory checks do not claim to secure the remote host.
+- Preserve existing ADR decisions for cache boundaries, approval semantics, and inherited/persistent/next-turn settings. Record any required change before implementation.
+- Never persist bearer-token contents in settings, Remote UI, transcripts, logs, diagnostics, telemetry, or crash text.
+
+## Phase 1 — Protocol contract and transport core
+
+Tracking: [#150](https://github.com/kkamegawa/vsextensionforcodex/issues/150)
+
+### Contract and schema baseline
+
+- Pin **CLI 0.154.0 stable** as the contract validation baseline. Do not treat a local alpha schema as stable.
+- Generate standard and experimental schemas separately.
+- Store CLI version and generation options in schema-cache metadata. Regenerate when either differs instead of accepting any existing file as a valid cache hit.
+- Keep generated schema output out of Git.
+- Add contract tests for every used method, required field, enum, nullable field, unknown item, additional field, and invalid payload.
+
+### Initialization and capability detection
+
+- Preserve initialization metadata such as the server platform family/OS.
+- Do not assume `initialize` returns a universal server-capability list.
+- Advertise only client capabilities implemented end to end.
+- Combine declared capability, known contract, read-only results, and `-32601` to determine support.
+- Do not invoke a change-producing method to test availability.
+
+### Request dispatch and lifecycle ordering
+
+- Dispatch server requests by exact method name and expected payload shape.
+- Return a protocol-appropriate error or defined refusal for unsupported requests. Never route an unknown request through generic approval or an existing grant.
+- Track state by connection generation, thread ID, turn ID, item ID, and server-request ID.
+- Absorb `turn/start` response versus `turn/completed`/`turn/started` notification reordering.
+- On connection close, deterministically cancel or complete outstanding client and server requests.
+- Ignore every late response, notification, or resolved event from an older connection generation.
+
+## Phase 2 — Secure remote connection
+
+Tracking: [#151](https://github.com/kkamegawa/vsextensionforcodex/issues/151)
+
+### Transport and profile model
+
+- Keep the local Worker architecture and select stdio or WebSocket inside the Worker.
+- Share JSON-RPC dispatch, message limits, cancellation, pending-request completion, and shutdown behavior across transports.
+- Store profile display name, endpoint, token-file path, local root, server root, enabled state, and selected profile.
+- Read token contents only inside the Worker at connection time.
+
+### Endpoint and ownership policy
+
+- Accept `wss` for remote endpoints; accept plain `ws` only for loopback.
+- Attach bearer authentication at the WebSocket handshake without logging authentication data.
+- Do not expose a certificate-validation bypass.
+- Local profiles own child-process restart. Remote profiles close only the connection and present the operation as reconnect.
+- Serialize connect, reconnect, and close so only one connection generation becomes active.
+
+### Diagnostics and retry
+
+- Use health endpoints for diagnosis only; a successful health response does not prove JSON-RPC or a feature is available.
+- Distinguish local process status from remote connection status.
+- Apply bounded exponential backoff with jitter only to explicitly idempotent/read-only RPC after overload (`-32001`).
+- Never retry a mutation automatically.
+
+## Phase 3 — Path mapping and state isolation
+
+Tracking: [#152](https://github.com/kkamegawa/vsextensionforcodex/issues/152)
+
+### Path domains and mapping
+
+- Represent local paths and server paths as different types.
+- Map normalized roots component by component. A root such as `C:\repo` must not match `C:\repo2`.
+- Define Windows/POSIX separators, case rules, root equality, `.`/`..`, long paths, Unicode, drives/shares, and symlink/junction behavior.
+- Use one mapping service for working directory, IDE context, attachments, `localImage`, changed-file links, file artifacts, and local open/reveal actions.
+- Reject an unmappable attachment before send and show an actionable reason.
+- Never open a server path directly as a local file.
+
+### Server-owned identifiers and state keys
+
+- Keep skill paths as server-provided identity. Do not require them to exist on the Visual Studio host.
+- Partition skill cache, model catalog, usage, approval grants/audit, selected conversation, drafts, and history by connection, account, and working root.
+- Switch or clear selected state deterministically when endpoint, account, or root changes.
+- Treat remote sandbox enforcement as a remote-server responsibility.
+
+## Phase 4 — Reconnect and history recovery
+
+Tracking: [#153](https://github.com/kkamegawa/vsextensionforcodex/issues/153)
+
+### Recovery state and draft retention
+
+- Serialize recovery and expose distinct `Reconnecting` and `Synchronizing history` states.
+- Attempt automatic recovery at most five times, then expose manual reconnect.
+- While the Visual Studio surface remains alive, retain composer text, attachments, selected skill, and next-turn model/reasoning/speed/personality settings.
+- Do not add new disk persistence for drafts in this phase.
+
+### Reinitialize and rebuild history
+
+- Reconnect transport, run initialization again, and resume the selected conversation.
+- Restore transcript through explicit history reads. Use pagination where supported and do not materialize unbounded history at once.
+- Buffer notifications received during history synchronization and merge history/notifications by thread, turn, and item ID.
+- Treat completed item data as authoritative over earlier deltas while preserving stable display order.
+
+### Uncertain mutations and multi-client ownership
+
+- Never automatically resend a message, approval answer, MCP response, shell command, or other mutation if delivery is uncertain.
+- Present uncertain input in a reviewable state so the user can explicitly retry it.
+- If another client currently owns the conversation, offer history-only viewing, a reason, and explicit retry.
+- Drop all events from an older generation after a new generation becomes active.
+
+## Phase 5 — Questions, permission scopes, and MCP interaction
+
+Tracking: [#154](https://github.com/kkamegawa/vsextensionforcodex/issues/154)
+
+### Worker contract and one-response lifecycle
+
+- Raise the Worker contract from v15 and use distinct types for questions, permission requests, and MCP input.
+- Use a common pending-request registry keyed by connection generation and request ID.
+- Guarantee at most one response across answer, cancel, timeout, disconnect, and `serverRequest/resolved` races.
+
+### Asynchronous questions
+
+- Render questions as independent answer cards that remain actionable while work continues.
+- Preserve selected/default choices for display only. Focus, defaults, elapsed time, and preselection are not answers.
+- Support server option metadata such as free-form “other” and secret markers.
+
+### Partial permissions and command approval
+
+- Return only the selected subset of requested network/file permissions.
+- Default permission grants to turn scope; require explicit selection for session persistence.
+- Display every server-provided command approval choice and additional permission request.
+- Do not collapse a rule-changing choice into a generic “Accept”.
+
+### MCP form, URL, and secret flow
+
+- Support documented MCP form field types and validate required/type/range/choice rules before responding.
+- Reject unsupported schemas with a visible reason and do not advertise extended-form capability early.
+- Open MCP URL/browser authentication only through explicit user action and refresh status afterward.
+- Do not automatically retry a failed MCP tool call after authentication or elicitation.
+- Use a protected secret-input path. Refuse a secret-bearing request when no safe path is available.
+
+## Phase 6 — Daily-use App Server features
+
+Tracking: [#155](https://github.com/kkamegawa/vsextensionforcodex/issues/155)
+
+### Plans and status
+
+- Render `item/plan/delta` incrementally and reconcile it with the completed plan item without duplicate steps or unbounded growth.
+- Present thread state, configuration warnings, model changes/additional confirmation, and MCP execution state with distinct bounded UI treatments.
+- Sanitize all displayed text and redact diagnostics.
+
+### Model capability handling
+
+- Treat the model catalog as the source of truth for model ID, reasoning levels (including `max`/`ultra`), speed/service tier, and input modalities.
+- Preserve existing inherited, persistent, and next-turn override semantics.
+- Explain or disable unsupported image/file modalities before starting a turn.
+
+### Explicit shell execution
+
+- Add `/shell [--timeout-ms N] -- <command>` backed by `thread/shellCommand`.
+- Execute only from explicit user action.
+- Show connection/profile, exact command, working directory, and server-reported sandbox behavior before execution.
+- Keep command execution timeout separate from JSON-RPC response timeout.
+- Omitted timeout uses the server default; `0` means immediate timeout; negative values are input errors.
+
+### Typed artifacts and Windows sandbox status
+
+- Render MCP results, images, and file artifacts as typed bounded content.
+- Distinguish server-reported truncation from a local display limit.
+- Use a bounded image preview and enable file operations only for mapped files.
+- Show local Windows sandbox initial setup, progress, completion, and actionable failure reasons.
+- Do not expose the local setup flow as a remote-server configuration editor.
+
+## Phase 7 — Integrated validation and release readiness
+
+Tracking: [#156](https://github.com/kkamegawa/vsextensionforcodex/issues/156)
+
+### Contract and ordering
+
+- Compare stable/experimental schemas with representative live request, response, and notification traffic.
+- Cover unknown methods/items/enums, extra fields, malformed payloads, missing required fields, nullability drift, and schema-cache invalidation.
+- Reproduce completion-before-start-response, notification-during-history-read, duplicate item, resolved-response race, and older-generation events.
+
+### Recovery, transport, and isolation
+
+- Reproduce Worker exit, transport loss, authentication failure, token rotation, overload, endpoint/root/profile switch, and another-client ownership.
+- Verify draft retention and zero automatic replay of uncertain mutations.
+- Exercise remote `wss`, loopback `ws`, forbidden remote `ws`, certificate failure, health/RPC disagreement, retry exhaustion, and manual reconnect.
+- Cover Windows/POSIX roots, mixed separators, case, sibling-prefix escape, traversal, symlink/junction escape, unmappable attachments, and mapped file actions.
+- Verify multiple endpoints, accounts, roots, and Visual Studio instances cannot mix any cached/session state.
+
+### Interaction and secret protection
+
+- Cover asynchronous answers, partial permission grants, turn/session scope, MCP supported/unsupported forms, URL flow, cancellation, disconnect, and resolved races.
+- Inspect transcript, Remote UI DTOs, logs, diagnostics, settings, and failure text to ensure secret values never appear.
+
+### UI, build, and package evidence
+
+- Run focused tests for each phase, then full Core and UI test suites.
+- Run Debug and Release solution builds with zero warnings.
+- Inspect VSIX contents, Worker payload, manifests, generated schema/cache metadata, embedded XAML, and relevant hashes.
+- Run the installed extension in a Visual Studio Experimental Instance.
+- Verify actual Light, Dark, and High Contrast rendering; keyboard navigation; focus order; accessible names/live regions; virtualization; reconnect/history states; interaction cards; artifacts; and shell confirmation.
+- Capture screenshots for required themes/states and record pass/fail evidence rather than relying only on source inspection.
+- Record evidence and accepted limitations in `doc/implementation.md` and `doc/task.md` with links to this issue hierarchy.
+
+## Completion criteria
+
+- Supported messages use exact method/type contracts; unsupported requests receive a protocol-appropriate rejection.
+- A response or notification from a stale connection cannot revive a completed turn or mutate current state.
+- Secure remote connection, root mapping, cache/state partitioning, reconnect, and paged history work without replaying uncertain mutations.
+- Partial permission approval, asynchronous questions, resolved races, supported MCP forms, browser flow, and safe secret handling work end to end.
+- Shell execution is explicit, bounded, connection-labelled, and governed by the existing approval policy.
+- Core/UI tests, zero-warning Debug and Release builds, VSIX checks, and Experimental Instance visual/accessibility checks pass.
+
+## Deferred follow-up capabilities
+
+The following are useful but are separate plans because they require additional product, lifecycle, or trust-boundary design:
+
+| Capability | Treatment |
 |---|---|
-| Parent | [Issue #149](https://github.com/kkamegawa/vsextensionforcodex/issues/149) |
-| Phase 1 | [Issue #150](https://github.com/kkamegawa/vsextensionforcodex/issues/150) |
-| Phase 2 | [Issue #151](https://github.com/kkamegawa/vsextensionforcodex/issues/151) |
-| Phase 3 | [Issue #152](https://github.com/kkamegawa/vsextensionforcodex/issues/152) |
-| Phase 4 | [Issue #153](https://github.com/kkamegawa/vsextensionforcodex/issues/153) |
-| Phase 5 | [Issue #154](https://github.com/kkamegawa/vsextensionforcodex/issues/154) |
-| Phase 6 | [Issue #155](https://github.com/kkamegawa/vsextensionforcodex/issues/155) |
-| Phase 7 | [Issue #156](https://github.com/kkamegawa/vsextensionforcodex/issues/156) |
+| Windows shared daemon and automatic worktree creation/management | Follow-up after external-server connection is stable; server lifecycle and Git operations stay separate |
+| Conversation rename, pin, and archive | Add after history recovery is complete |
+| Voice/Realtime and dynamic tools | Separate UI, transport, and permission design |
+| `ExternalMessage` | Define the authority difference from direct user input first |
+| Plugin management and importing other-agent configuration | Separate source-of-truth and change-confirmation plan |
+| Attestation | Remain opt-in until an attestation provider and trust model exist |
 
-## Background
+## References
 
-The current client already uses `codex app-server`, but it assumes local stdio, has incomplete recovery after transport loss, and can route an unknown server request through the generic approval path. Current App Server versions also expose richer question, permission, MCP, history, model, and shell APIs that need explicit contracts and trust boundaries.
-
-## Design
-
-- Keep local stdio and child-process ownership as the default.
-- Add an explicitly enabled authenticated `wss` connection to an externally managed server; plain `ws` is restricted to loopback and certificate validation cannot be disabled.
-- Represent local and server roots separately and map paths component by component. Do not synchronize files.
-- Partition caches and session state by connection, account, and working root.
-- Track connection generations and thread, turn, and item identities so stale notifications cannot revive completed work.
-- Reject unknown server requests rather than treating them as approvals. Model questions, permission subsets, and MCP form/URL requests as separate interaction types.
-
-## Implementation phases
-
-1. Update the CLI 0.154.0 contract baseline, schema metadata, capability probes, request routing, and turn-state handling.
-2. Add secure WebSocket transport, authentication, health distinction, and bounded reconnect.
-3. Add local/server root mapping and connection-scoped state isolation.
-4. Preserve in-memory drafts, reconnect, and page thread history without replaying uncertain mutations.
-5. Add asynchronous questions, scoped permission grants, MCP forms, and browser-based MCP authentication.
-6. Add plan/status/artifact rendering, model capabilities, explicit shell execution with timeout, and local Windows sandbox setup status.
-7. Run contract, race, transport, path, interaction, UI accessibility, build, VSIX, and Experimental Instance validation.
-
-## Verification
-
-Validate standard and experimental schemas against the pinned CLI, test notification/response races and stale connection generations, exercise authenticated local and remote transports, test Windows/POSIX root boundaries and unmappable attachments, verify safe secret handling for interaction dialogs, run Core/UI tests and zero-warning Release builds, inspect the VSIX, and check the tool window in Light, Dark, and High Contrast themes.
-
-## Deferred
-
-Daemon and worktree lifecycle, conversation pin/archive/rename, voice or Realtime, dynamic tools, ExternalMessage, plugin/agent configuration import, and attestation remain separate plans until their product and trust boundaries are defined.
+- [Parent Issue #149](https://github.com/kkamegawa/vsextensionforcodex/issues/149)
+- [Official App Server documentation](https://learn.chatgpt.com/docs/app-server)
+- [Official changelog](https://learn.chatgpt.com/docs/changelog)
