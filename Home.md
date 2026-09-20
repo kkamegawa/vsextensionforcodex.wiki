@@ -14,6 +14,12 @@ a `_ja` suffix marks the Japanese translation of a page.
 | [Unblock Startup Model Loading](plan/2026-07-15/unblock-startup-model-loading) | 2026-07-15 | [Issue #39](https://github.com/kkamegawa/vsextensionforcodex/issues/39) | — |
 | [Show the Connected Codex Version](plan/2026-07-18/show-connected-codex-version) | 2026-07-18 | [Issue #61](https://github.com/kkamegawa/vsextensionforcodex/issues/61) | — |
 
+## App Server & Remote Connection
+
+| Plan | Date | Tracking | 日本語 |
+|---|---|---|---|
+| [Codex App Server Update and Remote Connection](plan/2026-09-20/codex-app-server-update-and-remote-connection) | 2026-09-20 | [Issue #149](https://github.com/kkamegawa/vsextensionforcodex/issues/149) | [日本語](plan/2026-09-20/codex-app-server-update-and-remote-connection_ja) |
+
 ## Slash Commands & Composer
 
 | Plan | Date | Tracking | 日本語 |

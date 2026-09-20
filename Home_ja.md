@@ -14,6 +14,12 @@
 | [Unblock Startup Model Loading](plan/2026-07-15/unblock-startup-model-loading) | 2026-07-15 | [Issue #39](https://github.com/kkamegawa/vsextensionforcodex/issues/39) | — |
 | [Show the Connected Codex Version](plan/2026-07-18/show-connected-codex-version) | 2026-07-18 | [Issue #61](https://github.com/kkamegawa/vsextensionforcodex/issues/61) | — |
 
+## App Server・リモート接続
+
+| 計画 | 日付 | 追跡 | English |
+|---|---|---|---|
+| [Codex App Server 更新とリモート接続](plan/2026-09-20/codex-app-server-update-and-remote-connection_ja) | 2026-09-20 | [Issue #149](https://github.com/kkamegawa/vsextensionforcodex/issues/149) | [English](plan/2026-09-20/codex-app-server-update-and-remote-connection) |
+
 ## スラッシュコマンド・コンポーザー
 
 | 計画 | 日付 | 追跡 | English |
