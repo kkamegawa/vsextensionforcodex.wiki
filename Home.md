@@ -1,6 +1,6 @@
 # Codex for Visual Studio — Wiki
 
-[日本語](Home_ja)
+[日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/Home_ja)
 
 Implementation plans for this repository, organized by category. Each plan is
 reviewed and (when needed) corrected before implementation starts, and records the
@@ -11,24 +11,24 @@ a `_ja` suffix marks the Japanese translation of a page.
 
 | Plan | Date | Tracking | 日本語 |
 |---|---|---|---|
-| [Unblock Startup Model Loading](plan/2026-07-15/unblock-startup-model-loading) | 2026-07-15 | [Issue #39](https://github.com/kkamegawa/vsextensionforcodex/issues/39) | — |
-| [Show the Connected Codex Version](plan/2026-07-18/show-connected-codex-version) | 2026-07-18 | [Issue #61](https://github.com/kkamegawa/vsextensionforcodex/issues/61) | — |
+| [Unblock Startup Model Loading](https://github.com/kkamegawa/vsextensionforcodex/wiki/unblock-startup-model-loading) | 2026-07-15 | [Issue #39](https://github.com/kkamegawa/vsextensionforcodex/issues/39) | — |
+| [Show the Connected Codex Version](https://github.com/kkamegawa/vsextensionforcodex/wiki/show-connected-codex-version) | 2026-07-18 | [Issue #61](https://github.com/kkamegawa/vsextensionforcodex/issues/61) | — |
 
 ## App Server & Remote Connection
 
 | Plan | Date | Tracking | 日本語 |
 |---|---|---|---|
-| [Codex App Server Update and Remote Connection](plan/2026-09-20/codex-app-server-update-and-remote-connection) | 2026-09-20 | [#149](https://github.com/kkamegawa/vsextensionforcodex/issues/149)<br>[#150](https://github.com/kkamegawa/vsextensionforcodex/issues/150)<br>[#151](https://github.com/kkamegawa/vsextensionforcodex/issues/151)<br>[#152](https://github.com/kkamegawa/vsextensionforcodex/issues/152)<br>[#153](https://github.com/kkamegawa/vsextensionforcodex/issues/153)<br>[#154](https://github.com/kkamegawa/vsextensionforcodex/issues/154)<br>[#155](https://github.com/kkamegawa/vsextensionforcodex/issues/155)<br>[#156](https://github.com/kkamegawa/vsextensionforcodex/issues/156) | [日本語](plan/2026-09-20/codex-app-server-update-and-remote-connection_ja) |
+| [Codex App Server Update and Remote Connection](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-app-server-update-and-remote-connection) | 2026-09-22 | [#149](https://github.com/kkamegawa/vsextensionforcodex/issues/149)<br>[#150](https://github.com/kkamegawa/vsextensionforcodex/issues/150)<br>[#151](https://github.com/kkamegawa/vsextensionforcodex/issues/151)<br>[#152](https://github.com/kkamegawa/vsextensionforcodex/issues/152)<br>[#153](https://github.com/kkamegawa/vsextensionforcodex/issues/153)<br>[#154](https://github.com/kkamegawa/vsextensionforcodex/issues/154)<br>[#155](https://github.com/kkamegawa/vsextensionforcodex/issues/155)<br>[#156](https://github.com/kkamegawa/vsextensionforcodex/issues/156) | [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-app-server-update-and-remote-connection_ja) |
 
 ## Slash Commands & Composer
 
 | Plan | Date | Tracking | 日本語 |
 |---|---|---|---|
-| [Slash Command Integration](plan/2026-07-17/codex-slash-command-integration) | 2026-07-17 | [Issue #46](https://github.com/kkamegawa/vsextensionforcodex/issues/46) | — |
-| [Fix Missing Slash-Command Candidates](plan/2026-07-18/fix-missing-slash-command-candidates) | 2026-07-18 | [Issue #51](https://github.com/kkamegawa/vsextensionforcodex/issues/51) | — |
-| [File Attachment Support](plan/2026-07-19/file-attachment-support) | 2026-07-19 | [Issue #67](https://github.com/kkamegawa/vsextensionforcodex/issues/67) | [日本語](plan/2026-07-19/file-attachment-support_ja) |
-| [Codex Custom Skills Support](skills-support) | 2026-08-04 | [Issue #119](https://github.com/kkamegawa/vsextensionforcodex/issues/119) | [日本語](skills-support_ja) |
-| [Unified Slash Menu Skill Invocation](unified-slash-menu-skill-invocation) | 2026-08-11 | [Issue #140](https://github.com/kkamegawa/vsextensionforcodex/issues/140) | [日本語](unified-slash-menu-skill-invocation_ja) |
+| [Slash Command Integration](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-slash-command-integration) | 2026-07-17 | [Issue #46](https://github.com/kkamegawa/vsextensionforcodex/issues/46) | — |
+| [Fix Missing Slash-Command Candidates](https://github.com/kkamegawa/vsextensionforcodex/wiki/fix-missing-slash-command-candidates) | 2026-07-18 | [Issue #51](https://github.com/kkamegawa/vsextensionforcodex/issues/51) | — |
+| [File Attachment Support](https://github.com/kkamegawa/vsextensionforcodex/wiki/file-attachment-support) | 2026-07-19 | [Issue #67](https://github.com/kkamegawa/vsextensionforcodex/issues/67) | [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/file-attachment-support_ja) |
+| [Codex Custom Skills Support](https://github.com/kkamegawa/vsextensionforcodex/wiki/skills-support) | 2026-08-11 | [Issue #119](https://github.com/kkamegawa/vsextensionforcodex/issues/119) | [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/skills-support_ja) |
+| [Unified Slash Menu Skill Invocation](https://github.com/kkamegawa/vsextensionforcodex/wiki/unified-slash-menu-skill-invocation) | 2026-08-11 | [Issue #140](https://github.com/kkamegawa/vsextensionforcodex/issues/140) | [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/unified-slash-menu-skill-invocation_ja) |
 
 ### Active custom-skills remediation
 
@@ -51,25 +51,25 @@ order so each PR remains independently reviewable:
 
 | Plan | Date | Tracking | 日本語 |
 |---|---|---|---|
-| [Codex Approval Mode Picker](plan/2026-07-19/approval-mode-picker) | 2026-07-19 | [Issue #75](https://github.com/kkamegawa/vsextensionforcodex/issues/75) | [日本語](plan/2026-07-19/approval-mode-picker_ja) |
+| [Codex Approval Mode Picker](https://github.com/kkamegawa/vsextensionforcodex/wiki/approval-mode-picker) | 2026-07-19 | [Issue #75](https://github.com/kkamegawa/vsextensionforcodex/issues/75) | [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/approval-mode-picker_ja) |
 
 ## Turn Settings Pickers
 
 | Plan | Date | Tracking | 日本語 |
 |---|---|---|---|
-| [Persistent Reasoning Effort Picker](plan/2026-07-20/reasoning-effort-picker) | 2026-07-20 | [Issue #85](https://github.com/kkamegawa/vsextensionforcodex/issues/85) | [日本語](plan/2026-07-20/reasoning-effort-picker_ja) |
-| [Persistent Speed Picker](plan/2026-07-20/service-tier-picker) | 2026-07-20 | [Issue #86](https://github.com/kkamegawa/vsextensionforcodex/issues/86) | [日本語](plan/2026-07-20/service-tier-picker_ja) |
+| [Persistent Reasoning Effort Picker](https://github.com/kkamegawa/vsextensionforcodex/wiki/reasoning-effort-picker) | 2026-07-20 | [Issue #85](https://github.com/kkamegawa/vsextensionforcodex/issues/85) | [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/reasoning-effort-picker_ja) |
+| [Persistent Speed Picker](https://github.com/kkamegawa/vsextensionforcodex/wiki/service-tier-picker) | 2026-07-20 | [Issue #86](https://github.com/kkamegawa/vsextensionforcodex/issues/86) | [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/service-tier-picker_ja) |
 
 ## Chat Transcript & UI
 
 | Plan | Date | Tracking | 日本語 |
 |---|---|---|---|
-| [Collapsible Command Output](plan/2026-07-20/collapse-command-output) | 2026-07-20 | [Issue #80](https://github.com/kkamegawa/vsextensionforcodex/issues/80) | [日本語](plan/2026-07-20/collapse-command-output_ja) |
-| [Remaining Usage Flyout](plan/2026-07-20/usage-popup) | 2026-07-20 | [Issue #87](https://github.com/kkamegawa/vsextensionforcodex/issues/87) | [日本語](plan/2026-07-20/usage-popup_ja) |
-| [Refresh Codex Usage After Conversation Turns](plan/2026-08-12/refresh-usage-after-turn) | 2026-08-12 | [Issue #143](https://github.com/kkamegawa/vsextensionforcodex/issues/143) | [日本語](plan/2026-08-12/refresh-usage-after-turn_ja) |
+| [Collapsible Command Output](https://github.com/kkamegawa/vsextensionforcodex/wiki/collapse-command-output) | 2026-07-20 | [Issue #80](https://github.com/kkamegawa/vsextensionforcodex/issues/80) | [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/collapse-command-output_ja) |
+| [Remaining Usage Flyout](https://github.com/kkamegawa/vsextensionforcodex/wiki/usage-popup) | 2026-07-20 | [Issue #87](https://github.com/kkamegawa/vsextensionforcodex/issues/87) | [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/usage-popup_ja) |
+| [Refresh Codex Usage After Conversation Turns](https://github.com/kkamegawa/vsextensionforcodex/wiki/refresh-usage-after-turn) | 2026-08-12 | [Issue #143](https://github.com/kkamegawa/vsextensionforcodex/issues/143) | [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/refresh-usage-after-turn_ja) |
 
 ## Project Scaffold
 
 | Plan | Date | Tracking | 日本語 |
 |---|---|---|---|
-| [Empty SLNX Scaffold](plan/2026-07-20/slnx-only-scaffold) | 2026-07-20 | [Issue #88](https://github.com/kkamegawa/vsextensionforcodex/issues/88) | [日本語](plan/2026-07-20/slnx-only-scaffold_ja) |
+| [Empty SLNX Scaffold](https://github.com/kkamegawa/vsextensionforcodex/wiki/slnx-only-scaffold) | 2026-07-20 | [Issue #88](https://github.com/kkamegawa/vsextensionforcodex/issues/88) | [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/slnx-only-scaffold_ja) |
