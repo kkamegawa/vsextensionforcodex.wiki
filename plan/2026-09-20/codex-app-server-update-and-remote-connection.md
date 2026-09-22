@@ -1,6 +1,6 @@
 # Codex App Server Update and Remote Connection
 
-[日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/Codex-App-Server-Update-and-Remote-Connection_ja)
+[日本語](codex-app-server-update-and-remote-connection_ja)
 
 > Approved plan recorded on 2026-09-20. Implementation is tracked by parent Issue [#149](https://github.com/kkamegawa/vsextensionforcodex/issues/149) and seven child Issues.
 
@@ -77,6 +77,17 @@ Tracking: [#150](https://github.com/kkamegawa/vsextensionforcodex/issues/150)
 - Absorb `turn/start` response versus `turn/completed`/`turn/started` notification reordering.
 - On connection close, deterministically cancel or complete outstanding client and server requests.
 - Ignore every late response, notification, or resolved event from an older connection generation.
+
+### Issue #150 implementation plan (approved 2026-09-22)
+
+- Keep a tracked contract manifest for the official stable CLI 0.154.0 regression source and 0.155.1 target, including the Windows x64 release asset digests and the stable/experimental generation surfaces.
+- Cache generated schemas under `schemas/<version>/<surface>` only when CLI version, surface, generator arguments, metadata format, and sentinel all match. Generate into a temporary sibling and replace the cache atomically; generated schemas and comparison reports remain outside Git.
+- In CI, download the two pinned official release assets, verify SHA-256, generate the four schema sets, and compare normalized methods, required members, types/nullability, enums, and `additionalProperties` behavior. The expected 0.155.1 additions include thread attachment methods/notification and nullable feedback prompt hash on the stable surface, plus `userVerification/cancel` and `memory/status` on the experimental surface.
+- Preserve `codexHome`, platform family, platform OS, and user agent as Worker-only initialization metadata. Continue declaring only the implemented `experimentalApi` client capability; do not add Remote UI state or change Worker contract v16.
+- Replace heuristic server-request recognition with exact method dispatch and per-method shape validation. Return `-32601` for unknown methods and `-32602` for malformed known requests. Safely log and ignore unknown notifications instead of projecting them into transcript or approval state.
+- Bind outbound calls, callbacks, pending approval/input work, unsupported-method knowledge, and turn state to a connection-generation context. Retire old handlers and pending work on replacement or close, and ignore every old-generation result before it can mutate current state.
+- Reduce turn lifecycle events by generation, thread ID, and turn ID so completion-before-start-response, late start, duplicate completion, and unrelated-thread events cannot revive or clear the current turn incorrectly.
+- Verify cache invalidation and structural differences, every used wire shape, unknown/invalid payload behavior, connection-close cleanup, stale-generation events, and representative CLI 0.155.1 stdio traffic. Require focused Core tests, zero-warning Protocol/Worker Release builds, the full Core suite, and `git diff --check`.
 
 ## Phase 2 — Secure remote connection
 

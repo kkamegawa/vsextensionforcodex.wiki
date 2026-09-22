@@ -18,7 +18,7 @@ a `_ja` suffix marks the Japanese translation of a page.
 
 | Plan | Date | Tracking | 日本語 |
 |---|---|---|---|
-| [Codex App Server Update and Remote Connection](https://github.com/kkamegawa/vsextensionforcodex/wiki/Codex-App-Server-Update-and-Remote-Connection) | 2026-09-20 | [#149](https://github.com/kkamegawa/vsextensionforcodex/issues/149)<br>[#150](https://github.com/kkamegawa/vsextensionforcodex/issues/150)<br>[#151](https://github.com/kkamegawa/vsextensionforcodex/issues/151)<br>[#152](https://github.com/kkamegawa/vsextensionforcodex/issues/152)<br>[#153](https://github.com/kkamegawa/vsextensionforcodex/issues/153)<br>[#154](https://github.com/kkamegawa/vsextensionforcodex/issues/154)<br>[#155](https://github.com/kkamegawa/vsextensionforcodex/issues/155)<br>[#156](https://github.com/kkamegawa/vsextensionforcodex/issues/156) | [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/Codex-App-Server-Update-and-Remote-Connection_ja) |
+| [Codex App Server Update and Remote Connection](plan/2026-09-20/codex-app-server-update-and-remote-connection) | 2026-09-20 | [#149](https://github.com/kkamegawa/vsextensionforcodex/issues/149)<br>[#150](https://github.com/kkamegawa/vsextensionforcodex/issues/150)<br>[#151](https://github.com/kkamegawa/vsextensionforcodex/issues/151)<br>[#152](https://github.com/kkamegawa/vsextensionforcodex/issues/152)<br>[#153](https://github.com/kkamegawa/vsextensionforcodex/issues/153)<br>[#154](https://github.com/kkamegawa/vsextensionforcodex/issues/154)<br>[#155](https://github.com/kkamegawa/vsextensionforcodex/issues/155)<br>[#156](https://github.com/kkamegawa/vsextensionforcodex/issues/156) | [日本語](plan/2026-09-20/codex-app-server-update-and-remote-connection_ja) |
 
 ## Slash Commands & Composer
 

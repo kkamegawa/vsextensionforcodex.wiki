@@ -1,6 +1,6 @@
 # Codex App Server 更新対応とリモート接続
 
-[English](https://github.com/kkamegawa/vsextensionforcodex/wiki/Codex-App-Server-Update-and-Remote-Connection)
+[English](codex-app-server-update-and-remote-connection)
 
 > 2026-09-20 に承認された計画。実装は親 Issue [#149](https://github.com/kkamegawa/vsextensionforcodex/issues/149) と7件の子 Issue で追跡する。
 
@@ -77,6 +77,17 @@ Visual Studio 拡張機能の既存 C#／`codex app-server` 連携を CLI 0.155.
 - `turn/start` 応答と `turn/completed`／`turn/started` 通知の前後逆転を吸収する。
 - 接続終了時に、未完了のクライアント要求とサーバー要求を決定的にキャンセルまたは終了させる。
 - 古い接続世代から遅れて届く応答、通知、解決イベントをすべて無視する。
+
+### Issue #150 実装計画（2026-09-22 承認）
+
+- CLI 0.154.0 正式版を回帰元、0.155.1 正式版を対象として、Windows x64 リリース資産の digest と standard／experimental 生成面を追跡対象の契約 manifest に固定する。
+- CLI バージョン、生成面、generator 引数、metadata 形式、sentinel がすべて一致するときだけ `schemas/<version>/<surface>` を cache hit とする。一時 sibling へ生成後に原子的に置換し、生成スキーマと比較レポートは Git 管理外に保つ。
+- CI では固定した公式リリース資産2版を取得して SHA-256 を検証し、4組のスキーマを生成する。method、必須 member、型／null 許容、enum、`additionalProperties` を正規化比較する。0.155.1 の期待差分は、standard 面の thread attachment method／notification と null 許容 feedback prompt hash、experimental 面の `userVerification/cancel` と `memory/status` とする。
+- `codexHome`、platform family、platform OS、user agent を Worker 内だけの初期化 metadata として保持する。クライアント capability は実装済みの `experimentalApi` だけを宣言し、Remote UI 状態や Worker 契約 v16 は変更しない。
+- 推測による server-request 判定を完全一致 method dispatch と method ごとの shape 検証へ置き換える。未知 method は `-32601`、既知 method の不正 request は `-32602` とする。未知 notification は transcript や承認状態へ投影せず、安全に記録して無視する。
+- outbound call、callback、未完了 approval／input、未対応 method 情報、turn 状態を接続世代 context に束縛する。接続置換／終了時に旧 handler と未完了処理を終了し、旧世代結果が現状態を変更する前に破棄する。
+- turn lifecycle を接続世代、thread ID、turn ID で縮約し、完了通知先行、遅延 start、重複完了、別 thread event が現在 turn を誤って復活／解除しないようにする。
+- cache 無効化と構造差分、使用する全 wire shape、未知／不正 payload、接続終了 cleanup、旧世代 event、代表的な CLI 0.155.1 stdio 通信を検証する。focused Core test、Protocol／Worker の警告ゼロ Release build、Core 全体、`git diff --check` を必須とする。
 
 ## Phase 2 — 安全なリモート接続
 
