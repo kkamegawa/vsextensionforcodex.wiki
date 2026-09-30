@@ -1,4 +1,4 @@
-# Codex for Visual Studio — Wiki
+﻿# Codex for Visual Studio — Wiki
 
 [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/Home_ja)
 
@@ -19,6 +19,7 @@ a `_ja` suffix marks the Japanese translation of a page.
 | Plan | Date | Tracking | 日本語 |
 |---|---|---|---|
 | [Codex App Server Update and Remote Connection](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-app-server-update-and-remote-connection) | 2026-09-22 | [#149](https://github.com/kkamegawa/vsextensionforcodex/issues/149)<br>[#150](https://github.com/kkamegawa/vsextensionforcodex/issues/150)<br>[#151](https://github.com/kkamegawa/vsextensionforcodex/issues/151)<br>[#152](https://github.com/kkamegawa/vsextensionforcodex/issues/152)<br>[#153](https://github.com/kkamegawa/vsextensionforcodex/issues/153)<br>[#154](https://github.com/kkamegawa/vsextensionforcodex/issues/154)<br>[#155](https://github.com/kkamegawa/vsextensionforcodex/issues/155)<br>[#156](https://github.com/kkamegawa/vsextensionforcodex/issues/156) | [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-app-server-update-and-remote-connection_ja) |
+| [Secure Remote App Server Connection — Issue #151](plan/2026-10-01/secure-remote-app-server-connection) | 2026-10-01 | [Issue #151](https://github.com/kkamegawa/vsextensionforcodex/issues/151) | [日本語](plan/2026-10-01/secure-remote-app-server-connection_ja) |
 
 ## Slash Commands & Composer
 
