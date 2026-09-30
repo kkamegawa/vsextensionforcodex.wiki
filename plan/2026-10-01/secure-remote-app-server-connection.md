@@ -1,6 +1,6 @@
 ﻿# Secure Remote App Server Connection — Issue #151
 
-[日本語](secure-remote-app-server-connection_ja)
+[日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/secure-remote-app-server-connection_ja)
 
 ## Tracking
 
