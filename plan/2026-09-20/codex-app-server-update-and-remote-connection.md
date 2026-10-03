@@ -1,10 +1,12 @@
-# Codex App Server Update and Remote Connection
+﻿# Codex App Server Update and Remote Connection
 
 [日本語](codex-app-server-update-and-remote-connection_ja)
 
 > Approved plan recorded on 2026-09-20. Implementation is tracked by parent Issue [#149](https://github.com/kkamegawa/vsextensionforcodex/issues/149) and seven child Issues.
 >
 > Amended on 2026-09-30: the target contract is Codex CLI 0.159.1 with 0.155.1 as the regression baseline, because Codex delivers its model catalog per client version (for example, `gpt-6.1-sol` appears only from 0.159.1). The remote connection ships as a Preview until the Phase 2 and Phase 3 items are complete.
+>
+> Amended on 2026-10-04: remote mode stays Preview until Phase 4 is complete and the upstream WebSocket transport is no longer experimental. Phase 3 delivers the shared mapper, physical boundary, and owner partition; consumers that do not exist yet are delivered by Phase 4 and Phase 6 (see Phase 3).
 
 ## Summary
 
@@ -137,6 +139,12 @@ Tracking: [#152](https://github.com/kkamegawa/vsextensionforcodex/issues/152)
 - Switch or clear selected state deterministically when endpoint, account, authentication principal, or root changes.
 - Bind each active connection generation and outbound result to the captured authentication principal. On account switch, logout, or owner change, close or invalidate the old remote session and discard its pending responses, cached WebSocket state, model catalog, and notifications.
 - Treat remote sandbox enforcement as a remote-server responsibility.
+
+### Scope boundary and account change (amended 2026-10-04)
+
+- Changed-file links, file artifacts, image preview, and open/reveal are delivered by Phase 6 ([Issue #155](https://github.com/kkamegawa/vsextensionforcodex/issues/155)); stored attachments, recovered history, and drafts by Phase 4 ([Issue #153](https://github.com/kkamegawa/vsextensionforcodex/issues/153)). They must use the Phase 3 mapper, boundary, and owner partition.
+- A logout or sign-in started by the current owner retires the old owner and then connects a new owner automatically without replay. An unsolicited account change remains Degraded with an explicit reconnect.
+- Detailed follow-up plan: [Path Mapping and Owner State Isolation — Issue #152](https://github.com/kkamegawa/vsextensionforcodex/wiki/path-state-isolation).
 
 ## Phase 4 — Reconnect and history recovery
 

@@ -20,6 +20,7 @@
 |---|---|---|---|
 | [Codex App Server 更新とリモート接続](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-app-server-update-and-remote-connection_ja) | 2026-09-22 | [#149](https://github.com/kkamegawa/vsextensionforcodex/issues/149)<br>[#150](https://github.com/kkamegawa/vsextensionforcodex/issues/150)<br>[#151](https://github.com/kkamegawa/vsextensionforcodex/issues/151)<br>[#152](https://github.com/kkamegawa/vsextensionforcodex/issues/152)<br>[#153](https://github.com/kkamegawa/vsextensionforcodex/issues/153)<br>[#154](https://github.com/kkamegawa/vsextensionforcodex/issues/154)<br>[#155](https://github.com/kkamegawa/vsextensionforcodex/issues/155)<br>[#156](https://github.com/kkamegawa/vsextensionforcodex/issues/156) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-app-server-update-and-remote-connection) |
 | [安全なリモート App Server 接続 — Issue #151](https://github.com/kkamegawa/vsextensionforcodex/wiki/secure-remote-app-server-connection_ja) | 2026-10-01 | [Issue #151](https://github.com/kkamegawa/vsextensionforcodex/issues/151) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/secure-remote-app-server-connection) |
+| [パス対応付けと所有者状態の分離 — Issue #152](https://github.com/kkamegawa/vsextensionforcodex/wiki/path-state-isolation_ja) | 2026-10-04 | [Issue #152](https://github.com/kkamegawa/vsextensionforcodex/issues/152) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/path-state-isolation) |
 
 ## スラッシュコマンド・コンポーザー
 

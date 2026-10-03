@@ -1,10 +1,12 @@
-# Codex App Server 更新対応とリモート接続
+﻿# Codex App Server 更新対応とリモート接続
 
 [English](codex-app-server-update-and-remote-connection)
 
 > 2026-09-20 に承認された計画。実装は親 Issue [#149](https://github.com/kkamegawa/vsextensionforcodex/issues/149) と7件の子 Issue で追跡する。
 >
 > 2026-09-30 改定: 対象契約を Codex CLI 0.159.1、回帰比較の基準を 0.155.1 に変更した。Codex のモデル一覧はクライアントのバージョンごとに配信されるためである（例: `gpt-6.1-sol` は 0.159.1 以降でのみ表示される）。リモート接続は Phase 2 と Phase 3 の項目が完了するまで Preview として提供する。
+>
+> 2026-10-04 改定: リモートモードは Phase 4 が完了し、上流の WebSocket 転送が実験的でなくなるまで Preview を維持する。Phase 3 は共通のマッパー、物理境界、所有者パーティションを提供し、まだ存在しない利用箇所は Phase 4 と Phase 6 が提供する（Phase 3 を参照）。
 
 ## 概要
 
@@ -137,6 +139,12 @@ Visual Studio 拡張機能の既存 C#／`codex app-server` 連携を CLI 0.159.
 - 接続先、アカウント、認証主体、ルートが変わった場合、選択中状態を決定的に切り替えるかクリアする。
 - 有効な接続世代と送信結果を、取得時の認証主体に結び付ける。アカウント切替、logout、所有主体変更時は、旧リモートセッションを閉じるか無効化し、未完了応答、WebSocket キャッシュ、モデルカタログ、通知を破棄する。
 - リモート sandbox の実施をリモートサーバーの責務として扱う。
+
+### 範囲の境界とアカウント変更（2026-10-04 改定）
+
+- 変更ファイルリンク、ファイル成果物、画像プレビュー、開く／表示する操作は Phase 6（[Issue #155](https://github.com/kkamegawa/vsextensionforcodex/issues/155)）、保存済み添付、復元履歴、下書きは Phase 4（[Issue #153](https://github.com/kkamegawa/vsextensionforcodex/issues/153)）が提供する。いずれも Phase 3 のマッパー、境界、所有者パーティションを使用する。
+- 現在の所有者が開始したログアウトまたはサインインでは、旧所有者を無効化してから再送なしで新しい所有者へ自動接続する。一方的なアカウント変更は Degraded のまま明示的な再接続とする。
+- 詳細なフォローアップ計画: [パス対応付けと所有者状態の分離 — Issue #152](https://github.com/kkamegawa/vsextensionforcodex/wiki/path-state-isolation_ja)。
 
 ## Phase 4 — 再接続と履歴復元
 
