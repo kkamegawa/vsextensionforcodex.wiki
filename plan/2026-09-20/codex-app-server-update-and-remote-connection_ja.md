@@ -143,7 +143,7 @@ Visual Studio 拡張機能の既存 C#／`codex app-server` 連携を CLI 0.159.
 ### 範囲の境界とアカウント変更（2026-10-04 改定）
 
 - 変更ファイルリンク、ファイル成果物、画像プレビュー、開く／表示する操作は Phase 6（[Issue #155](https://github.com/kkamegawa/vsextensionforcodex/issues/155)）、保存済み添付、復元履歴、下書きは Phase 4（[Issue #153](https://github.com/kkamegawa/vsextensionforcodex/issues/153)）が提供する。いずれも Phase 3 のマッパー、境界、所有者パーティションを使用する。
-- 現在の所有者が開始したログアウトまたはサインインでは、旧所有者を無効化してから再送なしで新しい所有者へ自動接続する。一方的なアカウント変更は Degraded のまま明示的な再接続とする。
+- 現在の所有者が開始したログアウトまたはサインインでは、旧所有者を無効化してから再送なしで新しい所有者へ自動接続する。それ以外のアカウント通知ではアカウントを再読み込みし、アカウント指紋が変わった場合だけ所有者を無効化して明示的な再接続とする。
 - 詳細なフォローアップ計画: [パス対応付けと所有者状態の分離 — Issue #152](https://github.com/kkamegawa/vsextensionforcodex/wiki/path-state-isolation_ja)。
 
 ## Phase 4 — 再接続と履歴復元

@@ -143,7 +143,7 @@ Tracking: [#152](https://github.com/kkamegawa/vsextensionforcodex/issues/152)
 ### Scope boundary and account change (amended 2026-10-04)
 
 - Changed-file links, file artifacts, image preview, and open/reveal are delivered by Phase 6 ([Issue #155](https://github.com/kkamegawa/vsextensionforcodex/issues/155)); stored attachments, recovered history, and drafts by Phase 4 ([Issue #153](https://github.com/kkamegawa/vsextensionforcodex/issues/153)). They must use the Phase 3 mapper, boundary, and owner partition.
-- A logout or sign-in started by the current owner retires the old owner and then connects a new owner automatically without replay. An unsolicited account change remains Degraded with an explicit reconnect.
+- A logout or sign-in started by the current owner retires the old owner and then connects a new owner automatically without replay. Other account notifications reread the account; only a changed account fingerprint retires the owner and requires an explicit reconnect.
 - Detailed follow-up plan: [Path Mapping and Owner State Isolation — Issue #152](https://github.com/kkamegawa/vsextensionforcodex/wiki/path-state-isolation).
 
 ## Phase 4 — Reconnect and history recovery

@@ -31,7 +31,7 @@ These features do not exist yet, so #152 delivers only the shared services they 
 
 ## Remaining work in #152
 
-1. **Account change lifecycle.** A logout requested by this owner, or an `account/login/completed` whose `loginId` matches the sign-in this owner started, retires the old owner and then connects a new owner automatically (connect sequence only, no replay). An unsolicited `account/updated` stays Degraded with an explicit reconnect. Today every account change ends in Degraded and Sign in is disabled after logout.
+1. **Account change lifecycle.** A logout requested by this owner, or an `account/login/completed` whose `loginId` matches the sign-in this owner started, retires the old owner and then connects a new owner automatically (connect sequence only, no replay). Any other account notification rereads the account and retires the owner only when a Worker-only account fingerprint (type, email, plan) changes; a notification processed during the owner's own logout counts as that logout. CLI 0.159.1 sends `account/updated` shortly after startup without an account change, so the previous every-notification boundary degraded every new connection.
 2. **No partial attachment list.** A missing, unreadable, or protected attachment rejects the whole `turn/start`, as an unmappable one already does.
 3. **Thread list working directory.** Show the mapped local path, or a fixed remote-directory label, instead of the raw server path.
 4. **Rate-limit push filter.** Drop a rate-limit push from a retired owner in the Worker, as the approval audit already does.
