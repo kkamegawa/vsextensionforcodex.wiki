@@ -1,12 +1,14 @@
 ﻿# Codex App Server 更新対応とリモート接続
 
-[English](codex-app-server-update-and-remote-connection)
+[English](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-app-server-update-and-remote-connection)
 
 > 2026-09-20 に承認された計画。実装は親 Issue [#149](https://github.com/kkamegawa/vsextensionforcodex/issues/149) と7件の子 Issue で追跡する。
 >
 > 2026-09-30 改定: 対象契約を Codex CLI 0.159.1、回帰比較の基準を 0.155.1 に変更した。Codex のモデル一覧はクライアントのバージョンごとに配信されるためである（例: `gpt-6.1-sol` は 0.159.1 以降でのみ表示される）。リモート接続は Phase 2 と Phase 3 の項目が完了するまで Preview として提供する。
 >
 > 2026-10-04 改定: リモートモードは Phase 4 が完了し、上流の WebSocket 転送が実験的でなくなるまで Preview を維持する。Phase 3 は共通のマッパー、物理境界、所有者パーティションを提供し、まだ存在しない利用箇所は Phase 4 と Phase 6 が提供する（Phase 3 を参照）。
+>
+> 2026-10-04 改定: Phase 4 は一時的な切断だけを復旧対象とし、自動試行は最大5回です。再接続後の所有者継続性は証明できないため、以前の下書き／設定 snapshot をメモリ内に隔離し、明示的な接続／profile 確認、会話選択、その後の復元または破棄を必須とします。履歴は読み取り専用のページ取得とし、選択した現在所有者の thread をユーザーが明示的に Join するまで Resume しません。現在の Worker 契約 v18 から Phase 4 で v19 へまとめて更新し、Phase 5 は v19 の次に利用可能な version を使用します。添付通知は identity の無効化だけを行い、bounded list 応答の payload は inert metadata として保持します。保存済み添付の操作は Phase 6/#155 の担当です。
 
 ## 概要
 
@@ -146,32 +148,34 @@ Visual Studio 拡張機能の既存 C#／`codex app-server` 連携を CLI 0.159.
 - 現在の所有者が開始したログアウトまたはサインインでは、旧所有者を無効化してから再送なしで新しい所有者へ自動接続する。それ以外のアカウント通知ではアカウントを再読み込みし、アカウント指紋が変わった場合だけ所有者を無効化して明示的な再接続とする。
 - 詳細なフォローアップ計画: [パス対応付けと所有者状態の分離 — Issue #152](https://github.com/kkamegawa/vsextensionforcodex/wiki/path-state-isolation_ja)。
 
-## Phase 4 — 再接続と履歴復元
+## Phase 4 — 再接続と履歴復旧
 
-トラッキング: [#153](https://github.com/kkamegawa/vsextensionforcodex/issues/153)
+追跡: [#153](https://github.com/kkamegawa/vsextensionforcodex/issues/153)
 
-### 復旧状態と下書き保持
+詳細設計: [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/connection-history-recovery) / [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/connection-history-recovery_ja)。現行実装は契約 v18 で、この Phase は v19 を対象とする未実装の計画です。
 
-- 復旧処理を直列化し、「再接続中」と「履歴同期中」を別の状態として表示する。
-- 自動復旧は最大5回とし、その後は手動再接続を表示する。
-- Visual Studio の画面が存続する間、入力本文、添付、選択中スキル、次ターンのモデル／推論量／速度／personality 設定を保持する。
-- この Phase では下書きの新しいディスク永続化を追加しない。
+### 接続回復と隔離した下書き
 
-### 再初期化と履歴再構築
+- Extension が単一の復旧管理を所有し、Worker 終了をまたいで1つの回復処理を行います。切断・終了した Bridge は、RPC proxy が non-null の場合も破棄して再作成します。各 Worker の接続試行には既存の遷移ゲートを使い、通知 callback は切断をキューに入れて戻り、回復を await しません。
+- 自動回復は一時的な Worker／子プロセス終了、通信断、応答停止、予期しないサーバー閉鎖だけを対象とします。認証、TLS／証明書、profile／設定／ルート、既知の所有者変更、キャンセルで自動試行を終了します。#152 の所有者自身による sign-in／sign-out 後の接続処理は別に維持します。Remote は socket を再接続し、外部サーバーは外部管理のままとします。
+- 試行は最大5回とし、各試行前の待機を順に0・1・2・4・8秒、0秒以外は ±20% の jitter とします。1試行45秒、全体5分を上限とし、手動操作との競合を直列化します。上限後は安定した手動再接続操作を示します。Remote の各試行で token file を再読込しますが、内容の更新だけでは回復を開始しません。
+- Reconnecting、復元確認待ち、Synchronizing history、履歴閲覧のみ、手動再接続待ちを区別します。有効な所有者状態を消去する前に、旧下書きの本文、添付参照、skill、次ターンの model／reasoning／speed／personality 設定を Extension のメモリに隔離します。試行中に上書きせず、VS 画面の寿命の間だけ保持します。
+- 新接続を initialize し、現在の所有者の thread 一覧を再取得します。接続先の確認と現在の所有者の会話選択の後、明示的な復元／破棄を提供します。復元は composer へのコピーだけとし、送信は別操作です。添付の対応付け・物理境界と model／skill／設定の catalog を再検証します。承認、cache、資格情報、保留 server request、秘密の proof は新所有者に移しません。ディスク保存は追加しません。
 
-- 転送を再接続し、初期化を再実行して、選択中会話を再開する。
-- 明示的な履歴読み取りで会話表示を復元する。対応する場合はページ取得を使用し、無制限の履歴を一度に実体化しない。
-- 履歴同期中に届いた通知を保持し、履歴と通知を thread、turn、item ID で統合する。
-- 完了 item の内容を以前の delta より確定的な情報として扱い、表示順序を安定させる。
-- `thread/attachment/list` をページ取得して、スレッドを再開せずに保存済み添付を再構築する。ページと `thread/attachment/updated` 通知を添付 identity で統合し、MIME、payload、対応付け状態を上限付きの信頼しない入力として保持する。
+### 読み取り専用の履歴と添付の統合
 
-### 配送不明な変更操作と複数クライアント所有
+- thread/read は includeTurns=false、thread/turns/list は sortDirection=desc・itemsView=summary で最新50 turns、thread/items/list は sortDirection=desc で最新100 items を取得します。過去ページと turn 内の詳細は明示操作で取得し、返された文字列 cursor を使います。0.159.1 の構造化 exclusive item anchor は turnId と既知の item 境界を必要とし、0.155.1 の回帰経路は文字列を使います。
+- ページと保留通知は所有者、接続世代、thread／turn／item ID で統合します。完了 item を delta より優先し、重複や遅延 delta で表示を戻しません。表示は最大1,000 items・本文16 MiB の移動窓とし、通知は最大1,024件・8 MiB とします。超過時は同期失敗を明示し、読み取り専用の再取得操作を提供します。
+- 閲覧と再参加を分け、明示操作だけが thread/resume を excludeTurns=true で呼びます。稼働中の会話は「使用中の可能性」とし、他クライアントの所有と断定しません。resume が失敗しても取得済み履歴と隔離下書きを保持し、安全に表示できる理由と明示操作を示します。
+- thread/attachment/list は limit=50 で nextCursor が null になるまで取得します。1会話最大100件、1ページ最大100件、1件の serialized payload 最大64 KiB、attachmentType と identityKey は各256 UTF-8 bytes を検証します。#153 は payload の検証と上限付きの基本 metadata、#155 は詳細な解釈、preview、追加／削除、ファイル操作を担当します。未知・不正な形式は理由を示して操作を無効にします。protocol に共通 MIME field はありません。
+- 添付は (threadId, attachmentType, identityKey) と attachment ID で統合します。作成通知に payload はなく、上限付きの一覧再取得を行います。削除 ID の tombstone で古いページによる復活を防ぎ、同じ identity の新 ID は再作成として扱います。明示的な非一時 fork 後にも再取得し、旧所有者・旧世代の通知は拒否します。
+- v19 の実装時に4つの read method と添付通知を契約 manifest に追加します。read method を個別に確認して overload allowlist に加え、既存の3回再試行／合計4送信を接続回復とは分離します。resume と変更操作を overload retry の対象にしません。
 
-- 配送結果が不明なメッセージ、承認回答、MCP 応答、shell コマンド、その他の変更操作を自動再送しない。
-- `thread/attachment/add` と `thread/attachment/remove` を明示的な変更操作として扱う。切断後に自動再送せず、結果不明状態をユーザーが確認できる形で保持する。
-- 配送不明な入力を確認可能な状態で表示し、ユーザーが明示的に再試行できるようにする。
-- 別のクライアントが会話を使用中の場合、履歴のみの表示、理由、明示的な再試行を提供する。
-- 新しい世代が有効になった後は、古い世代の全イベントを破棄する。
+### 結果不明の操作と検証
+
+- dispatch 境界で変更操作をローカルに記録します。NotSent は dispatch が始まっていない証明を必要とし、送信開始の可能性がある後の応答消失は OutcomeUnknown とします。履歴にないことや本文・時刻の一致では結果を確定しません。確定応答は記録した結果を確定でき、切断前に相関付けた server item ID は受理だけを示し、すべての副作用の完了は証明しません。
+- メッセージ、承認、MCP、shell、ファイル変更、添付変更を自動再送しません。不確定な内容を確認可能に保ち、コピー／編集／再検証の後、新しい送信を別の明示操作とします。ローカル操作 ID を wire の idempotency field にせず、期限切れ request ID と秘密の proof を再利用しません。
+- 回復対象の除外、5回失敗、手動操作との競合、旧世代、下書きの復元／破棄・再検証、ページと通知の競合、完了 item 優先、履歴上限、添付の削除／再作成／fork／上限、自動再送ゼロを検証します。Core／UI テスト、警告ゼロの Debug／Release ビルド、対象／回帰契約、VSIX 検査を行います。Experimental Instance のスクリーンショットで Light／Dark／High Contrast、狭い幅、キーボード／focus、回復・履歴・下書きを判定します。実装の検証項目はすべて未完了です。
 
 ## Phase 5 — 質問・権限範囲・MCP 対話
 
@@ -179,7 +183,7 @@ Visual Studio 拡張機能の既存 C#／`codex app-server` 連携を CLI 0.159.
 
 ### Worker 契約と一回答ライフサイクル
 
-- Worker 契約を v15 から更新し、質問、権限要求、MCP 入力、本人確認、保存済み添付状態を別の型で表す。
+- Worker 契約を v19 から merge 時点で次に利用可能な version（途中変更がなければ v20）へ更新し、質問、権限要求、MCP 入力、本人確認、保存済み添付状態を別の型で表す。
 - 接続世代と request ID をキーとする共通の未完了要求レジストリを使用する。
 - 回答、キャンセル、timeout、切断、`serverRequest/resolved` の競合があっても、応答を最大1回に保証する。
 
@@ -247,8 +251,8 @@ Visual Studio 拡張機能の既存 C#／`codex app-server` 連携を CLI 0.159.
 
 ### 保存済みスレッド添付
 
-- `thread/attachment/list` を cursor でページ取得し、サーバーの上限に従って、スレッドを再開せずに保存済み添付を表示する。
-- 添付の追加・削除は明示的なユーザー操作からだけ `thread/attachment/add`／`thread/attachment/remove` を呼び、`thread/attachment/updated` 通知を重複行なく統合する。
+- Phase 4 は上限付きの保存済み添付 metadata の復旧だけを行います。本 Phase は保存済み添付 payload の表示と、明示的な追加／削除／open／reveal 操作を担当します。
+- `thread/attachment/list` を cursor とサーバー上限に従ってページ取得します。`thread/attachment/updated` は identity 無効化として扱い、payload の取得元は上限付き list 応答とします。identity で重複排除します。
 - preview、open、add、remove を有効にする前に、対応 MIME、payload／size 上限、ローカル／サーバーパス対応付けを検証する。対応付け不能または未対応の添付は、理由を表示した非 open 状態にする。
 - 重複 add と存在しない remove の冪等性を維持し、再接続、履歴復旧、非 ephemeral fork 後に添付状態を再構築する。
 
@@ -264,13 +268,14 @@ Visual Studio 拡張機能の既存 C#／`codex app-server` 連携を CLI 0.159.
 
 ### 復旧・転送・分離
 
-- Worker 終了、通信断、認証失敗、トークン更新、過負荷、接続先／ルート／プロファイル変更、他クライアント所有を再現する。
-- 下書き保持と、配送不明な変更操作が一切自動再送されないことを確認する。
+- Worker 終了、一時通信断、認証失敗、トークン更新、過負荷、接続先／ルート／プロファイル／account／owner の変更、他クライアント所有を推論しない Resume 拒否を再現する。
+- 同一 owner の下書き保持、旧 owner 下書きの preview／復元／破棄、5回での試行終了、Resume なしの読み取り専用履歴、配送不明な変更操作の自動再送なしを確認する。
 - リモート `wss`、loopback `ws`、禁止されるリモート `ws`、証明書失敗、health／RPC 不一致、再試行上限、手動再接続を検証する。
 - Windows／POSIX ルート、区切り文字混在、大文字小文字、兄弟 prefix 脱出、traversal、symlink／junction 脱出、対応付け不能添付、対応付け済みファイル操作を検証する。
 - 複数の接続先、アカウント、ルート、Visual Studio インスタンス間でキャッシュ／セッション状態が混在しないことを確認する。
 - 同じ接続先で認証主体を切り替え、旧主体のリモートセッション、未完了要求、WebSocket 状態、モデルカタログ、キャッシュ、遅延イベントを再利用できないことを確認する。
-- 保存済み添付のページ境界と上限、重複 add、存在しない remove、MIME 拒否、対応付け済み／不能パス、通知統合、切断時の結果不明、復旧再構築、fork 複製を検証する。
+- 最新／過去の履歴 page、読み取り中の通知 race、重複 item、完了 item の確定性、generation 破棄、Resume 拒否後の読み取り専用履歴、添付 page／上限、identity 重複、無効化通知、対応／未対応／unmapped 状態、Phase 6 操作の無効状態を確認する。
+- Experimental Instance screenshot で再接続中、ページ履歴同期、Load older の時系列、隔離下書き確認／復元／破棄、Delivery unknown、Resume 拒否後の履歴のみ表示を確認する。利用できない screenshot は未完了とし、自動テストを visual acceptance の代替にしない。
 
 ### 対話と秘密情報保護
 

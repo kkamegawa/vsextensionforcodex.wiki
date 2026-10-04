@@ -1,12 +1,14 @@
 ﻿# Codex App Server Update and Remote Connection
 
-[日本語](codex-app-server-update-and-remote-connection_ja)
+[日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-app-server-update-and-remote-connection_ja)
 
 > Approved plan recorded on 2026-09-20. Implementation is tracked by parent Issue [#149](https://github.com/kkamegawa/vsextensionforcodex/issues/149) and seven child Issues.
 >
 > Amended on 2026-09-30: the target contract is Codex CLI 0.159.1 with 0.155.1 as the regression baseline, because Codex delivers its model catalog per client version (for example, `gpt-6.1-sol` appears only from 0.159.1). The remote connection ships as a Preview until the Phase 2 and Phase 3 items are complete.
 >
 > Amended on 2026-10-04: remote mode stays Preview until Phase 4 is complete and the upstream WebSocket transport is no longer experimental. Phase 3 delivers the shared mapper, physical boundary, and owner partition; consumers that do not exist yet are delivered by Phase 4 and Phase 6 (see Phase 3).
+>
+> Amended on 2026-10-04: Phase 4 is transient-loss recovery only, with a maximum of five automatic attempts. Because owner continuity cannot be proven after reconnect, the prior draft/settings snapshot is quarantined in memory and requires explicit connection/profile confirmation, conversation selection, then restore or discard. History is read-only and paged until the user explicitly joins the selected current-owner thread. Current Worker contract v18 advances atomically to v19 for Phase 4; Phase 5 takes the next available version after v19. Attachment notifications invalidate identity state and bounded list results provide payloads; Phase 4 keeps them as inert bounded metadata and does not implement stored-attachment actions owned by Phase 6/#155.
 
 ## Summary
 
@@ -150,28 +152,30 @@ Tracking: [#152](https://github.com/kkamegawa/vsextensionforcodex/issues/152)
 
 Tracking: [#153](https://github.com/kkamegawa/vsextensionforcodex/issues/153)
 
-### Recovery state and draft retention
+Detailed design: [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/connection-history-recovery) / [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/connection-history-recovery_ja). Current implementation is contract v18; this phase targets v19 and remains unimplemented.
 
-- Serialize recovery and expose distinct `Reconnecting` and `Synchronizing history` states.
-- Attempt automatic recovery at most five times, then expose manual reconnect.
-- While the Visual Studio surface remains alive, retain composer text, attachments, selected skill, and next-turn model/reasoning/speed/personality settings.
-- Do not add new disk persistence for drafts in this phase.
+### Connection recovery and quarantined drafts
 
-### Reinitialize and rebuild history
+- One Extension-owned coordinator survives Worker death and schedules a single recovery episode. Retire a dead or disconnected Bridge, including a stale non-null RPC proxy, before recreating it. Each Worker connection attempt uses the existing transition gate; callbacks enqueue loss signals and return without awaiting recovery.
+- Recover only transient Worker/child-process exit, transport loss, silent peer, or unexpected server close. Authentication, TLS/certificate, profile/settings/root, known owner changes, and cancellation stop automatic attempts. Preserve #152's separate owner-initiated sign-in/sign-out connection lifecycle. Remote recovery reconnects the socket; the external server remains externally managed.
+- Make at most five attempts, with waits before successive attempts of 0, 1, 2, 4, and 8 seconds and ±20% jitter on nonzero waits. Each attempt is limited to 45 seconds and the whole episode to five minutes. Serialize manual operations and show a stable manual-reconnect action after exhaustion. Re-read the token file for each eligible remote attempt; rotation alone never starts recovery.
+- Distinguish Reconnecting, confirmation required, Synchronizing history, history-only viewing, and manual reconnect required. Before clearing active owner state, freeze the old draft's text, attachment references, skill, and next-turn model/reasoning/speed/personality settings in isolated Extension memory. Keep it unchanged across retries and only while the VS surface lives.
+- Initialize the new connection, refresh the current owner's thread list, and require target review plus current-owner conversation selection before explicit Restore or Discard. Restore copies into the composer only; Send is separate. Revalidate attachment mapping/physical boundaries and model/skill/settings catalogs. Never carry approvals, caches, credentials, pending server requests, or secret proofs into the new owner. Add no disk persistence.
 
-- Reconnect transport, run initialization again, and resume the selected conversation.
-- Restore transcript through explicit history reads. Use pagination where supported and do not materialize unbounded history at once.
-- Buffer notifications received during history synchronization and merge history/notifications by thread, turn, and item ID.
-- Treat completed item data as authoritative over earlier deltas while preserving stable display order.
-- Page `thread/attachment/list` to rebuild stored thread attachments without resuming the thread. Merge pages and `thread/attachment/updated` notifications by attachment identity and retain MIME, payload, and mapping status as bounded untrusted data.
+### Read-only history and attachment reconciliation
 
-### Uncertain mutations and multi-client ownership
+- Read thread/read with includeTurns=false, the latest 50 turn summaries using thread/turns/list with sortDirection=desc and itemsView=summary, and the latest 100 thread items using thread/items/list with sortDirection=desc. Load older pages and per-turn detail explicitly with returned string cursors. The 0.159.1 structured exclusive item anchor requires turnId and a known item boundary; the 0.155.1 regression path uses strings.
+- Merge pages and buffered notifications by owner, connection generation, thread, turn, and item IDs. Completed item data takes precedence over deltas; duplicates and late deltas cannot roll display back. Keep a moving window of at most 1,000 items/16 MiB displayed text. Cap notifications at 1,024 events/8 MiB; overflow visibly fails synchronization and offers explicit read-only resynchronization.
+- Keep viewing separate from Join/Resume. Only an explicit action calls thread/resume with excludeTurns=true. An active conversation is possibly in use; the contract does not prove another client's ownership. A resume failure preserves fetched history and the isolated draft; show a sanitized reason and explicit action.
+- Page thread/attachment/list with limit=50 until nextCursor is null. Validate a maximum of 100 active records/thread, 100/page, 64 KiB serialized payload/record, and 256 UTF-8 bytes each for attachmentType and identityKey. #153 validates payloads and produces bounded basic metadata; #155 owns rich interpretation, preview, add/remove, and file actions. Unknown or invalid formats show an unavailable reason without enabling an action. There is no universal protocol MIME field.
+- Merge attachment membership by (threadId, attachmentType, identityKey) and attachment ID. Created notifications contain no payload and trigger a bounded list refresh; deleted-ID tombstones prevent stale-page resurrection, while a later new ID can recreate the identity. Refresh after an explicit non-ephemeral fork. Ignore retired owners and generations.
+- Add the four read methods and attachment notification to the contract manifest when implementing v19. Review the four read methods for the read-only overload allowlist; retain its separate three-retry/four-send policy. Never make resume or mutations overload-retryable.
 
-- Never automatically resend a message, approval answer, MCP response, shell command, or other mutation if delivery is uncertain.
-- Treat `thread/attachment/add` and `thread/attachment/remove` as explicit mutations. Never replay them automatically after disconnect, and preserve an uncertain result for user review.
-- Present uncertain input in a reviewable state so the user can explicitly retry it.
-- If another client currently owns the conversation, offer history-only viewing, a reason, and explicit retry.
-- Drop all events from an older generation after a new generation becomes active.
+### Uncertain operations and verification
+
+- Record mutations locally at the dispatch boundary. NotSent requires proof that dispatch never began; a lost response after possible dispatch remains OutcomeUnknown. History absence or matching text/time proves nothing about the outcome. A definitive response can resolve the recorded outcome; a pre-correlated server item ID confirms acceptance only, not all side effects.
+- Automatically replay zero messages, approvals, MCP submissions, shell commands, file mutations, or attachment changes. Keep uncertain content reviewable and require Copy/Edit/revalidation followed by a separate new Send action. Local operation IDs are not wire idempotency fields; expired request IDs and secret proofs are never reused.
+- Verify recovery exclusions, five-attempt exhaustion, manual-operation races, stale generations, draft Restore/Discard and validation, paging/live-notification races, completion precedence, bounded-history overflow, attachment deletion/recreation/fork/limits, and zero replay. Run Core/UI tests, zero-warning Debug/Release builds, target/regression contracts and VSIX inspection. Judge Light/Dark/High Contrast, narrow width, keyboard/focus and recovery/history/draft states in Experimental Instance screenshots. All implementation checks remain pending.
 
 ## Phase 5 — Questions, permission scopes, and MCP interaction
 
@@ -179,7 +183,7 @@ Tracking: [#154](https://github.com/kkamegawa/vsextensionforcodex/issues/154)
 
 ### Worker contract and one-response lifecycle
 
-- Raise the Worker contract from v15 and use distinct types for questions, permission requests, MCP input, user verification, and stored attachment state.
+- Advance the Worker contract from v19 to the next available version at merge time (v20 if no intervening contract change) and use distinct types for questions, permission requests, MCP input, user verification, and stored attachment state.
 - Use a common pending-request registry keyed by connection generation and request ID.
 - Guarantee at most one response across answer, cancel, timeout, disconnect, and `serverRequest/resolved` races.
 
@@ -247,8 +251,8 @@ Tracking: [#155](https://github.com/kkamegawa/vsextensionforcodex/issues/155)
 
 ### Stored thread attachments
 
-- Use `thread/attachment/list` with cursor pagination and the server limits to show saved attachments without resuming the thread.
-- Add and remove attachments only from explicit user actions through `thread/attachment/add` and `thread/attachment/remove`; merge `thread/attachment/updated` notifications without duplicate rows.
+- Phase 4 recovers bounded stored-attachment metadata only. This phase owns payload rendering and explicit add/remove/open/reveal actions for stored attachments.
+- Page `thread/attachment/list` with a cursor and server limit. Treat `thread/attachment/updated` as an identity invalidation and the list response as the bounded payload source; deduplicate by identity.
 - Validate supported MIME types, payload/size bounds, and local/server path mapping before enabling preview, open, add, or remove actions. An unmappable or unsupported attachment remains non-openable with a visible reason.
 - Preserve idempotent duplicate-add and absent-remove behavior, and rebuild attachment state after reconnect, history recovery, or a non-ephemeral fork.
 
@@ -264,13 +268,14 @@ Tracking: [#156](https://github.com/kkamegawa/vsextensionforcodex/issues/156)
 
 ### Recovery, transport, and isolation
 
-- Reproduce Worker exit, transport loss, authentication failure, token rotation, overload, endpoint/root/profile switch, and another-client ownership.
-- Verify draft retention and zero automatic replay of uncertain mutations.
+- Reproduce Worker exit, transient transport loss, authentication failure, token rotation, endpoint/root/profile/account/owner switch, and resume refusal without asserting another-client ownership.
+- Verify same-owner draft retention, quarantined old-owner draft preview/restore/discard, five-attempt exhaustion, read-only history without resume, and zero automatic replay of uncertain mutations.
 - Exercise remote `wss`, loopback `ws`, forbidden remote `ws`, certificate failure, health/RPC disagreement, retry exhaustion, and manual reconnect.
 - Cover Windows/POSIX roots, mixed separators, case, sibling-prefix escape, traversal, symlink/junction escape, unmappable attachments, and mapped file actions.
 - Verify multiple endpoints, accounts, roots, and Visual Studio instances cannot mix any cached/session state.
 - Switch authentication principals on the same endpoint and verify the previous owner's remote session, pending requests, WebSocket state, model catalog, caches, and late events cannot be reused.
-- Cover stored attachment page boundaries and limits, duplicate add, absent remove, MIME rejection, mapped/unmapped paths, notification merging, disconnect uncertainty, recovery reconstruction, and fork copy behavior.
+- Cover latest/older history pages, notification-during-read races, duplicate items, completed-item authority, generation rejection, read-only history after resume refusal, attachment paging/limits, duplicate identity, invalidation notifications, supported/unmapped/unsupported states, and disabled Phase 6 actions.
+- Capture Experimental Instance screenshots for reconnecting, synchronizing paged history, load-older chronology, quarantined draft review/restore/discard, delivery-unknown review, and history-only after resume refusal. Mark unavailable screenshots as incomplete; do not substitute automated tests for requested visual acceptance.
 
 ### Interaction and secret protection
 
