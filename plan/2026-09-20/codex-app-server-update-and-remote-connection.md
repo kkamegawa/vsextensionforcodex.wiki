@@ -13,7 +13,7 @@
 
 > Amended on 2026-10-05: Issue #154 now starts from Worker contract v19 and advances to the next available version (v20 if unchanged). Secret-marked requests are refused before UI projection; native verification success is deferred for upstream Windows/client support; local Gateway OAuth is gated by `account/gatewayOAuth/read`, while remote Gateway OAuth is read-only. Phase 5 excludes stored attachments (#153 recovery, #155 actions). Phase 4 is implemented in v19; its Experimental Instance visual verification remains open.
 
-
+> Amended on 2026-10-08: Phase 6 is refined by the approved [Daily-use App Server Features](https://github.com/kkamegawa/vsextensionforcodex/wiki/daily-use-app-server) plan for Issue #155 (unsandboxed explicit shell, client-owned saved-attachment payload registry, typed results and mapped file actions, local-only Windows sandbox setup).
 
 ## Summary
 
@@ -224,42 +224,17 @@ The implementation starts from Worker contract v19 and allocates the next availa
 
 ## Phase 6 — Daily-use App Server features
 
-Tracking: [#155](https://github.com/kkamegawa/vsextensionforcodex/issues/155)
+Tracking: [#155](https://github.com/kkamegawa/vsextensionforcodex/issues/155). Detailed plan: [Daily-use App Server Features](https://github.com/kkamegawa/vsextensionforcodex/wiki/daily-use-app-server) (approved 2026-10-08).
 
-### Plans and status
+Reuse existing catalog reasoning/service-tier/default handling, structured turn plans, #152 mapping/ownership, #153 bounded saved-attachment recovery and #154 MCP authentication/interactions.
 
-- Render `item/plan/delta` incrementally and reconcile it with the completed plan item without duplicate steps or unbounded growth.
-- Present thread state, configuration warnings, model changes/additional confirmation, and MCP execution state with distinct bounded UI treatments.
-- Sanitize all displayed text and redact diagnostics.
-
-### Model capability handling
-
-- Treat the model catalog as the source of truth for model ID, reasoning levels (including `max`/`ultra`), speed/service tier, and input modalities.
-- Preserve existing inherited, persistent, and next-turn override semantics.
-- Explain or disable unsupported image/file modalities before starting a turn.
-
-### Explicit shell execution
-
-- Add `/shell [--timeout-ms N] -- <command>` backed by `thread/shellCommand`.
-- Execute only from explicit user action.
-- Show connection/profile, exact command, working directory, and server-reported sandbox behavior before execution.
-- Keep command execution timeout separate from JSON-RPC response timeout.
-- Omitted timeout uses the server default; `0` means immediate timeout; negative values are input errors.
-
-### Typed artifacts and Windows sandbox status
-
-- Render MCP results, images, and file artifacts as typed bounded content.
-- Distinguish server-reported truncation from a local display limit.
-- Use a bounded image preview and enable file operations only for mapped files.
-- Show local Windows sandbox initial setup, progress, completion, and actionable failure reasons.
-- Do not expose the local setup flow as a remote-server configuration editor.
-
-### Stored thread attachments
-
-- Phase 4 recovers bounded stored-attachment metadata only. This phase owns payload rendering and explicit add/remove/open/reveal actions for stored attachments.
-- Page `thread/attachment/list` with a cursor and server limit. Treat `thread/attachment/updated` as an identity invalidation and the list response as the bounded payload source; deduplicate by identity.
-- Validate supported MIME types, payload/size bounds, and local/server path mapping before enabling preview, open, add, or remove actions. An unmappable or unsupported attachment remains non-openable with a visible reason.
-- Preserve idempotent duplicate-add and absent-remove behavior, and rebuild attachment state after reconnect, history recovery, or a non-ephemeral fork.
+- Add bounded `item/plan/delta` (EXPERIMENTAL-described; optional) with authoritative completed-plan replacement; distinguish thread/config/model/MCP execution notices from actionable interactions.
+- Extend the catalog with modalities and bounded access metadata; validate effective-model inputs before `turn/start` while preserving inherited/persistent/next-turn semantics.
+- Add `/shell [--timeout-ms N] -- <command>` only through explicit invocation, exact target/command/cwd confirmation and local approval-policy evaluation. CLI 0.159.1 `thread/shellCommand` always runs unsandboxed; immediate acknowledgement is not completion. Omission uses one hour, zero is immediate timeout, negative/overflow values are rejected. One pending submission per thread, released only by a definitive outcome or generation retirement.
+- Add typed MCP/image/file output, independent server/local truncation, bounded PNG/JPEG previews, changed-file links and mapped Open/Reveal with action-time physical containment.
+- Extend the existing saved-attachment list/merge with the client-owned `relaycodex.file.v1` payload registry and user-driven add/remove. MIME belongs to recognized client payloads, not a protocol field. Unknown entries stay visible/read-only; never replay uncertain mutations.
+- Add local-Windows-only explicit sandbox setup (mode, validated solution-root cwd or null, start/completion) with indeterminate progress and truthful failure/unknown states. The contract has no percentage or status-read API.
+- Handle additive 0.159.1 fields per the detailed plan; metadata does not authorize plugin editing, access entitlement, native verification or embedded web execution. `rollout/compress` stays out of scope.
 
 ## Phase 7 — Integrated validation and release readiness
 

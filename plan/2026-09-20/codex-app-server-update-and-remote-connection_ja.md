@@ -10,6 +10,8 @@
 >
 > 2026-10-04 改定: Phase 4 は一時的な切断だけを復旧対象とし、自動試行は最大5回です。再接続後の所有者継続性は証明できないため、以前の下書き／設定 snapshot をメモリ内に隔離し、明示的な接続／profile 確認、会話選択、その後の復元または破棄を必須とします。履歴は読み取り専用のページ取得とし、選択した現在所有者の thread をユーザーが明示的に Join するまで Resume しません。現在の Worker 契約 v18 から Phase 4 で v19 へまとめて更新し、Phase 5 は v19 の次に利用可能な version を使用します。添付通知は identity の無効化だけを行い、bounded list 応答の payload は inert metadata として保持します。保存済み添付の操作は Phase 6/#155 の担当です。
 
+> 2026-10-08 改定: Phase 6 は Issue #155 の承認済み計画 [App Server 日常機能](https://github.com/kkamegawa/vsextensionforcodex/wiki/daily-use-app-server_ja) で詳細化した（sandbox 外の明示 shell、client 所有の保存添付 payload registry、型付き結果と mapping 済みファイル操作、ローカル限定の Windows sandbox setup）。
+
 ## 概要
 
 Visual Studio 拡張機能の既存 C#／`codex app-server` 連携を CLI 0.159.1 の契約へ更新し、起動済みのリモート App Server へ安全かつ明示的に接続できるようにする。ローカル stdio は既定として維持する。厳密な要求振り分け、イベント順序の安全性、リモート転送、ルート対応付けと認証主体ごとの状態分離、再接続と履歴復旧、保存済みスレッド添付の復旧／操作、非同期質問と範囲を限定した権限、未対応の本人確認と秘密入力の明示的拒否、MCP 対話と認証復旧、Gateway OAuth、日常利用イベント、shell 実行、型付き成果物、Windows sandbox 状態、統合リリース検証を対象とする。
@@ -219,42 +221,17 @@ Worker 契約 v19 から開始し、merge 時点で次に利用可能な契約 v
 
 ## Phase 6 — 日常利用の App Server 機能
 
-トラッキング: [#155](https://github.com/kkamegawa/vsextensionforcodex/issues/155)
+トラッキング: [#155](https://github.com/kkamegawa/vsextensionforcodex/issues/155)。詳細計画: [App Server 日常機能](https://github.com/kkamegawa/vsextensionforcodex/wiki/daily-use-app-server_ja)（2026-10-08承認）。
 
-### 計画と状態
+既存の catalog reasoning/service tier/default、構造化 turn plan、#152 の mapping/所有者、#153 の保存添付復元、#154 の MCP 認証/対話を再利用する。
 
-- `item/plan/delta` を逐次表示し、重複ステップや無制限の増加を生じさせず、完了 plan item と統合する。
-- スレッド状態、設定警告、モデル変更／追加確認、MCP 実行状態を用途ごとに区別した上限付き UI で表示する。
-- 表示する全テキストをサニタイズし、診断情報を秘匿化する。
-
-### モデル capability の扱い
-
-- モデル ID、`max`／`ultra` を含む推論量、速度／service tier、入力 modality はモデルカタログを正本とする。
-- 既存の継承、永続、一時的な次ターン上書きの意味を維持する。
-- 未対応の画像／ファイル modality はターン開始前に説明または無効化する。
-
-### 明示的な shell 実行
-
-- `thread/shellCommand` を利用する `/shell [--timeout-ms N] -- <command>` を追加する。
-- 明示的なユーザー操作からだけ実行する。
-- 実行前に接続／プロファイル、正確なコマンド、作業ディレクトリ、サーバーが報告する sandbox 動作を表示する。
-- コマンド実行期限と JSON-RPC 応答期限を分離する。
-- timeout 省略時はサーバー既定、`0` は即時 timeout、負数は入力エラーとする。
-
-### 型付き成果物と Windows sandbox 状態
-
-- MCP 結果、画像、ファイル成果物を型付きの上限付きコンテンツとして表示する。
-- サーバーが報告した切り詰めとローカル表示上限を区別する。
-- 画像プレビューに上限を設け、対応付け済みファイルだけ操作可能にする。
-- ローカル Windows sandbox の初期設定、進行、完了、対処可能な失敗理由を表示する。
-- ローカル設定フローをリモートサーバーの設定エディターとして公開しない。
-
-### 保存済みスレッド添付
-
-- Phase 4 は上限付きの保存済み添付 metadata の復旧だけを行います。本 Phase は保存済み添付 payload の表示と、明示的な追加／削除／open／reveal 操作を担当します。
-- `thread/attachment/list` を cursor とサーバー上限に従ってページ取得します。`thread/attachment/updated` は identity 無効化として扱い、payload の取得元は上限付き list 応答とします。identity で重複排除します。
-- preview、open、add、remove を有効にする前に、対応 MIME、payload／size 上限、ローカル／サーバーパス対応付けを検証する。対応付け不能または未対応の添付は、理由を表示した非 open 状態にする。
-- 重複 add と存在しない remove の冪等性を維持し、再接続、履歴復旧、非 ephemeral fork 後に添付状態を再構築する。
+- 上限付き `item/plan/delta`（EXPERIMENTAL 記述のため任意）と完了 plan による置換を追加し、thread/config/model/MCP 実行通知を操作可能な対話と区別する。
+- modality と access 情報をカタログに追加し、継承/永続/次ターン指定を保持したまま `turn/start` 前に実効モデルの入力を検証する。
+- `/shell [--timeout-ms N] -- <command>` は明示入力、正確な対象/command/cwd 確認、ローカル policy 評価の後だけ送信する。0.159.1 の `thread/shellCommand` は常に sandbox 外で、即時受付は完了ではない。省略は1時間、0 は即時 timeout、負数/overflow は拒否。thread ごとの未確定送信は1件で、確定結果か世代終了でのみ解除する。
+- 型付き MCP/image/file 出力、server/local 切り詰めの区別、上限付き PNG/JPEG preview、変更ファイルリンクと操作直前の物理境界検証付き Open/Reveal を追加する。
+- 既存の保存添付 list/merge を client 所有の `relaycodex.file.v1` registry と明示 add/remove で拡張する。MIME は client payload 固有で protocol field ではない。未知項目は read-only 表示し、不明な変更を再送しない。
+- ローカル Windows 限定の明示 sandbox setup（mode、検証済みソリューションルートの cwd または null、start/completion）を不定進捗と正確な失敗/不明状態で表示する。進捗率や status 読取 API はない。
+- 0.159.1 追加フィールドは詳細計画に従う。metadata から plugin 編集、資格付与、native 確認、埋め込み web 実行を許可しない。`rollout/compress` は対象外。
 
 ## Phase 7 — 統合検証とリリース準備
 
