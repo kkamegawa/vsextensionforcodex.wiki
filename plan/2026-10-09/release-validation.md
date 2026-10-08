@@ -1,4 +1,4 @@
-# Integrated Release Validation — Issue #156
+﻿# Integrated Release Validation — Issue #156
 
 [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/release-validation_ja)
 
@@ -6,7 +6,7 @@ Date: 2026-10-09<br>
 Tracking: [Issue #156](https://github.com/kkamegawa/vsextensionforcodex/issues/156), under [#149](https://github.com/kkamegawa/vsextensionforcodex/issues/149).<br>
 Umbrella plan: [Codex App Server Update and Remote Connection](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-app-server-update-and-remote-connection), Phase 7.<br>
 Baseline: main commit b44e856; Worker contract v21; CLI 0.159.1; regression fixtures 0.155.1.<br>
-Status: Approved on 2026-10-09 for follow-up implementation.
+Status: Approved on 2026-10-09; implementation PR #172 is open; release acceptance remains incomplete.
 
 ## Summary
 
@@ -61,6 +61,17 @@ Full acceptance runs on Windows with PowerShell 7. Core/Worker target `net8.0`, 
 
 The result manifest and approved limitations feed the final record in `doc/implementation.md` and `doc/task.md`. Readiness requires every Local-required pass, no `failed`/`flaky`/`not-run`, and each External scenario passed or explicitly accepted as blocked. Closed #150–#155 issues do not replace unfinished acceptance inherited here.
 
+## Candidate implementation status — 2026-10-09
+
+Candidate commit: `712d6e19b10683fb2dcc639369e040c3600c80ab`. Implementation and CI/release integration are under review in [PR #172](https://github.com/kkamegawa/vsextensionforcodex/pull/172). The implementation adds an evidence-producing Windows verifier and retry/skip policy; the result manifest is tied to this candidate commit.
+
+**Passed:** CLI 0.155.1 and 0.159.1 hash checks; four stable/experimental schema generations; schema cache and method-surface checks; synthetic retry-policy cases; Debug and Release builds with zero warnings/errors; VSIX payload inspection including Worker contract v21 and embedded XAML.
+
+**Blocked Local-required:** Debug and Release Core each reported 403 passed, 0 failed, 5 skipped of 408. UI each reported 375 passed, 0 failed, 1 skipped of 376. All six skips require symlink creation. The current Windows identity cannot create file or directory symlinks; junction creation succeeded. The suites and overall matrix remain `blocked`, as required.
+
+**Not run:** Experimental Instance visual/accessibility and same-machine two-instance acceptance; authenticated pinned CLI traffic; live MCP OAuth expiry/reauthentication; real remote TLS/certificate/token rotation. No External limitation or waiver has been accepted. Release readiness is not declared.
+
+See the [candidate status on Issue #156](https://github.com/kkamegawa/vsextensionforcodex/issues/156) and the [English evidence map](https://github.com/kkamegawa/vsextensionforcodex/blob/main/doc/release-validation-evidence.md) with its [Japanese counterpart](https://github.com/kkamegawa/vsextensionforcodex/blob/main/doc/release-validation-evidence_ja.md).
 ## References
 
 - [Issue #156](https://github.com/kkamegawa/vsextensionforcodex/issues/156)

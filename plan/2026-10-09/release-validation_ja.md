@@ -1,4 +1,4 @@
-# 統合リリース検証 — Issue #156
+﻿# 統合リリース検証 — Issue #156
 
 [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/release-validation)
 
@@ -6,7 +6,7 @@
 追跡：[Issue #156](https://github.com/kkamegawa/vsextensionforcodex/issues/156)、[#149](https://github.com/kkamegawa/vsextensionforcodex/issues/149) 配下。<br>
 全体計画：[Codex App Server 更新とリモート接続](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-app-server-update-and-remote-connection) Phase 7。<br>
 基準：main commit b44e856、Worker contract v21、CLI 0.159.1、回帰 fixture 0.155.1。<br>
-状態：2026-10-09 承認済み。統合検証とリリース準備の計画。
+状態：2026-10-09 承認済み。実装 PR #172 はレビュー中。リリース受入は未完了。
 
 ## 概要
 
@@ -61,6 +61,17 @@ SDK 管理の F5／Experimental Instance 手順と重複 identity 防止手順�
 
 結果 manifest と承認済み制約を最終 `doc/implementation.md`／`doc/task.md` に反映する。完了条件は Local-required 全合格、`failed`／`flaky`／`not-run` なし、External は合格または明示受け入れ済み blocked。#150〜#155 の closed 状態を未完了受入の代わりにしない。
 
+## 候補実装の状態 — 2026-10-09
+
+候補 commit：`712d6e19b10683fb2dcc639369e040c3600c80ab`。実装と CI／Release 連携は [PR #172](https://github.com/kkamegawa/vsextensionforcodex/pull/172) でレビュー中。証跡を出力する Windows 検証器、retry／skip 判定を追加し、結果 manifest はこの候補 commit に紐づく。
+
+**合格：** CLI 0.155.1／0.159.1 の hash、stable／experimental の4 schema 生成、schema cache／method surface、retry 方針の合成ケース、Debug／Release build（警告・エラー0）、Worker contract v21 と埋め込み XAML を含む VSIX 内容検査。
+
+**Local-required blocked：** Debug／Release の Core は各403合格、0失敗、5 skip／408件。UI は各375合格、0失敗、1 skip／376件。6件の skip はすべて symlink 作成を必要とする。現在の Windows identity では file／directory symlink を作成できず、junction は作成できた。計画どおり suite と全体 matrix は `blocked` のまま扱う。
+
+**未実行：** Experimental Instance の画面／アクセシビリティおよび同一マシン2 instance の受入、認証付き固定 CLI 通信、実 MCP OAuth の失効／再認証、実 remote TLS／証明書／token rotation。External の制約・免除は承認していない。リリース準備完了とは判定しない。
+
+[Issue #156 の候補状況](https://github.com/kkamegawa/vsextensionforcodex/issues/156)と、[英語の証跡対応表](https://github.com/kkamegawa/vsextensionforcodex/blob/main/doc/release-validation-evidence.md)、[日本語版](https://github.com/kkamegawa/vsextensionforcodex/blob/main/doc/release-validation-evidence_ja.md)を参照。
 ## 参照
 
 - [Issue #156](https://github.com/kkamegawa/vsextensionforcodex/issues/156)
