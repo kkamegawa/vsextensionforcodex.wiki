@@ -65,6 +65,8 @@ The result manifest and approved limitations feed the final record in `doc/imple
 
 Candidate commit: `712d6e19b10683fb2dcc639369e040c3600c80ab`. Implementation and CI/release integration are under review in [PR #172](https://github.com/kkamegawa/vsextensionforcodex/pull/172). The implementation adds an evidence-producing Windows verifier and retry/skip policy; the result manifest is tied to this candidate commit.
 
+PR CI run 116 passed on merge commit 76599cf9d03545a03d6666875ef441edcf7114f9, which combines this PR head with baseline 44e856. The hosted Windows runner had symlink capability and reported all Core/UI suites passed. Its sanitized evidence artifact is retained [with the workflow run](https://github.com/kkamegawa/vsextensionforcodex/actions/runs/37849046699). The exact-candidate local run below remains separately recorded as blocked for the current identity.
+
 **Passed:** CLI 0.155.1 and 0.159.1 hash checks; four stable/experimental schema generations; schema cache and method-surface checks; synthetic retry-policy cases; Debug and Release builds with zero warnings/errors; VSIX payload inspection including Worker contract v21 and embedded XAML.
 
 **Blocked Local-required:** Debug and Release Core each reported 403 passed, 0 failed, 5 skipped of 408. UI each reported 375 passed, 0 failed, 1 skipped of 376. All six skips require symlink creation. The current Windows identity cannot create file or directory symlinks; junction creation succeeded. The suites and overall matrix remain `blocked`, as required.

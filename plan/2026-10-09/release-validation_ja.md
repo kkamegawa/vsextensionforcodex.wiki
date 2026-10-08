@@ -65,6 +65,8 @@ SDK 管理の F5／Experimental Instance 手順と重複 identity 防止手順�
 
 候補 commit：`712d6e19b10683fb2dcc639369e040c3600c80ab`。実装と CI／Release 連携は [PR #172](https://github.com/kkamegawa/vsextensionforcodex/pull/172) でレビュー中。証跡を出力する Windows 検証器、retry／skip 判定を追加し、結果 manifest はこの候補 commit に紐づく。
 
+PR CI run 116 は、この PR head と基準 44e856 を含む merge commit 76599cf9d03545a03d6666875ef441edcf7114f9 で成功した。Hosted Windows runner では symlink が利用でき、Core／UI suite がすべて合格した。秘密除去済みの証跡は[workflow run](https://github.com/kkamegawa/vsextensionforcodex/actions/runs/37849046699)に保存されている。以下の候補 commit 単体でのローカル結果は、現在の identity に対して別途 blocked と記録する。
+
 **合格：** CLI 0.155.1／0.159.1 の hash、stable／experimental の4 schema 生成、schema cache／method surface、retry 方針の合成ケース、Debug／Release build（警告・エラー0）、Worker contract v21 と埋め込み XAML を含む VSIX 内容検査。
 
 **Local-required blocked：** Debug／Release の Core は各403合格、0失敗、5 skip／408件。UI は各375合格、0失敗、1 skip／376件。6件の skip はすべて symlink 作成を必要とする。現在の Windows identity では file／directory symlink を作成できず、junction は作成できた。計画どおり suite と全体 matrix は `blocked` のまま扱う。
