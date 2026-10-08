@@ -1,4 +1,4 @@
-﻿# Codex App Server Update and Remote Connection
+# Codex App Server Update and Remote Connection
 
 [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-app-server-update-and-remote-connection_ja)
 
@@ -14,6 +14,8 @@
 > Amended on 2026-10-05: Issue #154 now starts from Worker contract v19 and advances to the next available version (v20 if unchanged). Secret-marked requests are refused before UI projection; native verification success is deferred for upstream Windows/client support; local Gateway OAuth is gated by `account/gatewayOAuth/read`, while remote Gateway OAuth is read-only. Phase 5 excludes stored attachments (#153 recovery, #155 actions). Phase 4 is implemented in v19; its Experimental Instance visual verification remains open.
 
 > Amended on 2026-10-08: Phase 6 is refined by the approved [Daily-use App Server Features](https://github.com/kkamegawa/vsextensionforcodex/wiki/daily-use-app-server) plan for Issue #155 (unsandboxed explicit shell, client-owned saved-attachment payload registry, typed results and mapped file actions, local-only Windows sandbox setup).
+>
+> Amended on 2026-10-09: PR #170 completed Phase 6 implementation and automated checks; Issue #155 is closed. Its unfinished Experimental Instance visual/accessibility acceptance is carried into Issue #156 as Local-required. Phase 7 follows the approved [Integrated Release Validation](https://github.com/kkamegawa/vsextensionforcodex/wiki/release-validation) plan.
 
 ## Summary
 
@@ -236,87 +238,45 @@ Reuse existing catalog reasoning/service-tier/default handling, structured turn 
 - Add local-Windows-only explicit sandbox setup (mode, validated solution-root cwd or null, start/completion) with indeterminate progress and truthful failure/unknown states. The contract has no percentage or status-read API.
 - Handle additive 0.159.1 fields per the detailed plan; metadata does not authorize plugin editing, access entitlement, native verification or embedded web execution. `rollout/compress` stays out of scope.
 
+- PR #170 completed the Phase 6 implementation and automated checks; Issue #155 is closed. Its unfinished Experimental Instance visual/accessibility acceptance remains incomplete and carries into Issue #156 as Local-required.
+
 ## Phase 7 — Integrated validation and release readiness
 
-Tracking: [#156](https://github.com/kkamegawa/vsextensionforcodex/issues/156)
+Tracking: [Issue #156](https://github.com/kkamegawa/vsextensionforcodex/issues/156). The approved [Integrated Release Validation plan](https://github.com/kkamegawa/vsextensionforcodex/wiki/release-validation) defines the detailed matrix.
 
-### Contract and ordering
+Baseline: main at b44e856, Worker contract v21, CLI 0.159.1, and 0.155.1 regression fixtures. PR #170 results are historical evidence, not results for a later release candidate.
 
-- Generate and structurally compare CLI 0.155.1 and 0.159.1 standard/experimental schemas, then compare the 0.159.1 target with representative live request, response, and notification traffic.
-- Cover unknown methods/items/enums, extra fields, malformed payloads, missing required fields, nullability drift, and schema-cache invalidation.
-- Reproduce completion-before-start-response, notification-during-history-read, duplicate item, resolved-response race, and older-generation events.
+### Scenario classes and evidence
 
-### Recovery, transport, and isolation
+- **Local-required:** pinned schema comparisons, Fake App Server and local suites, transport/TLS/token-rotation simulations, path boundaries, VSIX integrity, Windows Experimental Instance, and isolation between two Experimental Instances on one machine. Every required case must pass.
+- **External:** authenticated pinned-CLI traffic, real MCP OAuth expiry/reauthentication, and real remote TLS/certificate/token rotation. Run these manually outside public CI. Each must pass or have a specifically accepted blocked limitation with the risk, substitute evidence, approver, date, and approval reference recorded.
+- Record passed, failed, blocked, not-run, or flaky per scenario. Any failed, flaky, or not-run blocks readiness. Required skips count as blocked; Local-required blocked is incomplete. Environment constraints alone do not waive External scenarios.
+- Preserve initial test results and retry only failed test cases once. A retry pass is flaky and fails the gate. Do not rerun an entire suite when a data-driven case cannot be isolated or the test host exits abnormally.
+- Probe symlink/junction creation in a dedicated temporary directory under the actual test identity. Record each skipped test and its reason; do not infer the six PR #170 skips without their TRX.
+- Save sanitized TRX, diagnostics, schema reports, hashes, and a result manifest using an artifact-upload step guarded by `if: always()`. Keep live authenticated traffic out of public CI and published artifacts.
 
-- Reproduce Worker exit, transient transport loss, authentication failure, token rotation, endpoint/root/profile/account/owner switch, and resume refusal without asserting another-client ownership.
-- Verify same-owner draft retention, quarantined old-owner draft preview/restore/discard, five-attempt exhaustion, read-only history without resume, and zero automatic replay of uncertain mutations.
-- Exercise remote `wss`, loopback `ws`, forbidden remote `ws`, certificate failure, health/RPC disagreement, retry exhaustion, and manual reconnect.
-- Cover Windows/POSIX roots, mixed separators, case, sibling-prefix escape, traversal, symlink/junction escape, unmappable attachments, and mapped file actions.
-- Verify multiple endpoints, accounts, roots, and Visual Studio instances cannot mix any cached/session state.
-- Switch authentication principals on the same endpoint and verify the previous owner's remote session, pending requests, WebSocket state, model catalog, caches, and late events cannot be reused.
-- Cover latest/older history pages, notification-during-read races, duplicate items, completed-item authority, generation rejection, read-only history after resume refusal, attachment paging/limits, duplicate identity, invalidation notifications, supported/unmapped/unsupported states, and disabled Phase 6 actions.
-- Capture Experimental Instance screenshots for reconnecting, synchronizing paged history, load-older chronology, quarantined draft review/restore/discard, delivery-unknown review, and history-only after resume refusal. Mark unavailable screenshots as incomplete; do not substitute automated tests for requested visual acceptance.
+### User-interface and Windows acceptance
 
-### Interaction and secret protection
+Use the SDK-managed F5/Experimental Instance workflow and duplicate-identity guard. Check Light, Dark, High Contrast, narrow layouts, connection/recovery/history/draft states, question/permission/MCP cards, attachments/artifacts, shell confirmation, Windows setup, keyboard and focus order, accessible names, Narrator/Accessibility Insights announcements, long-history operation, and two same-machine instances.
 
-- Cover multiple question cards, composer independence, free text/Other, explicit Submit, display-only defaults, and secret rejection before UI projection.
-- Exercise answer/cancel, duplicate submission, timeout, disconnect, `serverRequest/resolved`, and retired-generation races; each request produces at most one response.
-- Verify exact partial network/file permission responses, turn/session scope, out-of-request permission rejection, and faithful command-approval choices.
-- Cover supported MCP form fields and validation, unsupported schema refusal, explicit browser launch, cancellation/failure/success, OAuth expiration/revocation, `reauthenticationRequired`, and reset of stale elicitation. Confirm zero automatic tool replay and that UI cancellation does not imply server-side cancellation.
-- Verify local Gateway OAuth startup gating, notifications arriving before responses, cancellation, reconnect, and remote read-only behavior.
-- Verify native user-verification requests are rejected with a reason and capability remains undeclared. Inspect UI, transcript, logs, settings, diagnostics, and exception text for challenge/proof/credential disclosure.
+Screenshots must reference scenario IDs and include environment, expected result, and outcome. Keyboard and screen-reader checks also require steps and observations. Off-screen WPF rendering is supplementary. Full solution, WPF UI, fixed Windows CLI schema generation, VSIX, and Experimental Instance acceptance require Windows; Core/Worker net8.0 runs elsewhere do not replace Windows evidence.
 
-### UI, build, and package evidence
+### Native verification boundary
 
-- Run focused tests for each phase, then full Core and UI test suites.
-- Run Debug and Release solution builds with zero warnings.
-- Inspect VSIX contents, Worker payload, manifests, generated schema/cache metadata, embedded XAML, and relevant hashes.
-- Run the installed extension in a Visual Studio Experimental Instance.
-- Verify actual Light, Dark, and High Contrast rendering; narrow widths; keyboard navigation; accessible names/live regions; question cards and authentication states. Capture screenshots and record pass/fail; unavailable screenshots remain incomplete visual acceptance evidence.
-- Record evidence and accepted limitations in `doc/implementation.md` and `doc/task.md` with links to this issue hierarchy.
+Test only that capability is undeclared, requests are rejected before payload projection, challenge/proof material is never exposed, delayed resolution/cancellation events are ignored, and principal changes discard pending state. Successful enroll/verify/cancel/delete flows are unsupported and are not acceptance requirements. No new ADR is needed.
 
-### UI, build, and package evidence
+### Follow-up implementation boundary
 
-- Run focused tests for each phase, then full Core and UI test suites.
-- Run Debug and Release solution builds with zero warnings.
-- Inspect VSIX contents, Worker payload, manifests, generated schema/cache metadata, embedded XAML, and relevant hashes.
-- Run the installed extension in a Visual Studio Experimental Instance.
-- Verify actual Light, Dark, and High Contrast rendering; narrow widths; keyboard navigation; accessible names/live regions; question cards and authentication states. Capture screenshots and record pass/fail; unavailable screenshots remain incomplete visual acceptance evidence.
-- Record evidence and accepted limitations in `doc/implementation.md` and `doc/task.md` with links to this issue hierarchy.
-
-### UI, build, and package evidence
-
-- Run focused tests for each phase, then full Core and UI test suites.
-- Run Debug and Release solution builds with zero warnings.
-- Inspect VSIX contents, Worker payload, manifests, generated schema/cache metadata, embedded XAML, and relevant hashes.
-- Run the installed extension in a Visual Studio Experimental Instance.
-- Verify actual Light, Dark, and High Contrast rendering; narrow widths; keyboard navigation; accessible names/live regions; question cards and authentication states. Capture screenshots and record pass/fail; unavailable screenshots remain incomplete visual acceptance evidence.
-- Record evidence and accepted limitations in `doc/implementation.md` and `doc/task.md` with links to this issue hierarchy.
-
-### UI, build, and package evidence
-
-- Run focused tests for each phase, then full Core and UI test suites.
-- Run Debug and Release solution builds with zero warnings.
-- Inspect VSIX contents, Worker payload, manifests, generated schema/cache metadata, embedded XAML, and relevant hashes.
-- Run the installed extension in a Visual Studio Experimental Instance.
-- Verify actual Light, Dark, and High Contrast rendering; keyboard navigation; focus order; accessible names/live regions; virtualization; reconnect/history states; interaction cards; artifacts; and shell confirmation.
-- Capture screenshots for required themes/states and record pass/fail evidence rather than relying only on source inspection.
-- Record evidence and accepted limitations in `doc/implementation.md` and `doc/task.md` with links to this issue hierarchy.
+This phase defines evidence and readiness. The PowerShell 7 orchestrator, CI/release workflow changes, uncovered tests, External runs, and Experimental Instance acceptance are follow-up implementation tracked by Issue #156 and its approved plan.
 
 ## Completion criteria
 
-- Supported messages use exact method/type contracts; unsupported requests receive a protocol-appropriate rejection.
-- A response or notification from a stale connection cannot revive a completed turn or mutate current state.
-- Secure remote connection, root mapping, authentication-principal cache/state partitioning, reconnect, paged history, and stored attachment recovery work without replaying uncertain mutations.
-- Partial permission approval, asynchronous questions, resolved races, supported MCP forms, browser flow, MCP reauthentication guidance, safe refusal of secret input, and local/remote Gateway OAuth behavior work end to end. Native user-verification success remains deferred until upstream supports Windows and this extension client.
-- Shell execution is explicit, bounded, connection-labelled, and governed by the existing approval policy.
-- Core/UI tests, zero-warning Debug and Release builds, VSIX checks, and Experimental Instance visual/accessibility checks pass; screenshots provide evidence for the displayed states.
-- Shell execution is explicit, bounded, connection-labelled, and governed by the existing approval policy.
-- Core/UI tests, zero-warning Debug and Release builds, VSIX checks, and Experimental Instance visual/accessibility checks pass; screenshots provide evidence for the displayed states.
-- Shell execution is explicit, bounded, connection-labelled, and governed by the existing approval policy.
-- Core/UI tests, zero-warning Debug and Release builds, VSIX checks, and Experimental Instance visual/accessibility checks pass; screenshots provide evidence for the displayed states.
-- Shell execution is explicit, bounded, connection-labelled, and governed by the existing approval policy.
-- Core/UI tests, zero-warning Debug and Release builds, VSIX checks, and Experimental Instance visual/accessibility checks pass.
+- All Local-required scenarios pass at the exact final candidate commit; no failed, flaky, or not-run remains, and required skips or blocked cases remain incomplete.
+- Every External scenario passes or has a specifically accepted, evidence-backed blocked limitation with approver, date, and approval source recorded.
+- The final record includes the result manifest and sanitized evidence; PR #170 counts and hashes are labeled historical, not current-candidate results.
+- Experimental Instance theme, narrow-width, workflow, keyboard, focus, accessibility, long-history, and same-machine instance-isolation checks pass with linked evidence.
+- Issue #155 is closed, but its outstanding Phase 6 visual/interaction acceptance is carried into #156 as Local-required.
+- Native verification refusal and secret-boundary checks pass; successful native verification flows are not required.
 
 ## Deferred follow-up capabilities
 

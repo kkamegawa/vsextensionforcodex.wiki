@@ -1,4 +1,4 @@
-﻿# Codex for Visual Studio — Wiki
+# Codex for Visual Studio — Wiki
 
 [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/Home)
 
@@ -18,7 +18,9 @@
 
 | 計画 | 日付 | 追跡 | English |
 |---|---|---|---|
-| [Codex App Server 更新とリモート接続](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-app-server-update-and-remote-connection_ja) | 2026-10-05 | [#149](https://github.com/kkamegawa/vsextensionforcodex/issues/149)<br>[#150](https://github.com/kkamegawa/vsextensionforcodex/issues/150)<br>[#151](https://github.com/kkamegawa/vsextensionforcodex/issues/151)<br>[#152](https://github.com/kkamegawa/vsextensionforcodex/issues/152)<br>[#153](https://github.com/kkamegawa/vsextensionforcodex/issues/153)<br>[#154](https://github.com/kkamegawa/vsextensionforcodex/issues/154)<br>[#155](https://github.com/kkamegawa/vsextensionforcodex/issues/155)<br>[#156](https://github.com/kkamegawa/vsextensionforcodex/issues/156) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-app-server-update-and-remote-connection) |
+| [Codex App Server 更新とリモート接続](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-app-server-update-and-remote-connection_ja) | 2026-10-09 | [#149](https://github.com/kkamegawa/vsextensionforcodex/issues/149)<br>[#150](https://github.com/kkamegawa/vsextensionforcodex/issues/150)<br>[#151](https://github.com/kkamegawa/vsextensionforcodex/issues/151)<br>[#152](https://github.com/kkamegawa/vsextensionforcodex/issues/152)<br>[#153](https://github.com/kkamegawa/vsextensionforcodex/issues/153)<br>[#154](https://github.com/kkamegawa/vsextensionforcodex/issues/154)<br>[#155](https://github.com/kkamegawa/vsextensionforcodex/issues/155)<br>[#156](https://github.com/kkamegawa/vsextensionforcodex/issues/156) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-app-server-update-and-remote-connection) |
+| [統合リリース検証 — Issue #156](https://github.com/kkamegawa/vsextensionforcodex/wiki/release-validation_ja) | 2026-10-09 | [Issue #156](https://github.com/kkamegawa/vsextensionforcodex/issues/156) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/release-validation) |
+| [App Server 日常機能 — Issue #155](https://github.com/kkamegawa/vsextensionforcodex/wiki/daily-use-app-server_ja) | 2026-10-08 | [Issue #155](https://github.com/kkamegawa/vsextensionforcodex/issues/155) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/daily-use-app-server) |
 | [安全なリモート App Server 接続 — Issue #151](https://github.com/kkamegawa/vsextensionforcodex/wiki/secure-remote-app-server-connection_ja) | 2026-10-04 | [Issue #151](https://github.com/kkamegawa/vsextensionforcodex/issues/151) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/secure-remote-app-server-connection) |
 | [パス対応付けと所有者状態の分離 — Issue #152](https://github.com/kkamegawa/vsextensionforcodex/wiki/path-state-isolation_ja) | 2026-10-04 | [Issue #152](https://github.com/kkamegawa/vsextensionforcodex/issues/152) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/path-state-isolation) |
 | [接続・履歴・下書きの復旧 — Issue #153](https://github.com/kkamegawa/vsextensionforcodex/wiki/connection-history-recovery_ja) | 2026-10-04 | [Issue #153](https://github.com/kkamegawa/vsextensionforcodex/issues/153) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/connection-history-recovery) |
