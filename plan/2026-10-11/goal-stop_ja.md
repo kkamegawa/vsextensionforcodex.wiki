@@ -19,6 +19,7 @@ Goal が Active の間は、ターン間や自動継続中も composer の Stop 
 - Worker は Goal 状態を読み、Active の場合だけ `status: "paused"` のみを含む `thread/goal/set` を試し、その後同じ thread の最新実行中 turn を特定して中断する。明示的な Stop 指示が中断を許可するため、追加確認はしない。pause 失敗または結果不明でも interrupt を試し、自動継続 turn も対象とする。turn がなければ interrupt せず pause の結果を返す。Goal の目的・予算・使用量を維持する。
 - pause と interrupt の結果を別々に報告する。interrupt 失敗後も pause 成功は維持する。pause 失敗後に interrupt が成功した場合は部分結果として報告し、Goal を Paused と表示しない。受付応答と `turn/completed` を区別する。結果不明時は読み取りで状態を確認し、再試行はユーザーの明示操作に限る。通常の turn 中断に対するローカル開始制約は維持する。認証状態の変化だけを理由に専用 Stop 経路を遮断しない。
 - Remote UI 状態に `DataMember` と変更通知を付ける。Stop 操作は一つだけとし、アイコン・ツールチップ・UI Automation の名前/説明を一致させる。キーボード送信にも表示ボタンと同じ停止中・無効条件を適用する。
+- 統合レビューで確定した事項（2026-10-11）: Ctrl+Enter は送信専用とし、主操作が Goal 操作の間は無効にする。Goal が Active の間も `/goal pause` などの slash command は利用でき、停止が未確定の間だけ拒否する。Worker は Goal の読み取りに失敗しても status のみの pause を試み、クリック後に Goal が終了・削除されていても同じ thread の最新 turn を中断する。重なった Stop は直列化する。要求の timeout は結果不明とする。Goal の読み取り専用の再取得は再接続後だけ行う。Goal 未対応の server では composer を通常の Send と Interrupt に戻す。
 
 ## 実装フェーズ
 
