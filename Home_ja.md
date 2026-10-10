@@ -35,6 +35,7 @@
 | [File Attachment Support](https://github.com/kkamegawa/vsextensionforcodex/wiki/file-attachment-support_ja) | 2026-07-19 | [Issue #67](https://github.com/kkamegawa/vsextensionforcodex/issues/67) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/file-attachment-support) |
 | [Codex カスタムスキル対応](https://github.com/kkamegawa/vsextensionforcodex/wiki/skills-support_ja) | 2026-08-11 | [Issue #119](https://github.com/kkamegawa/vsextensionforcodex/issues/119) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/skills-support) |
 | [統合 Slash メニューとスキル呼び出し](https://github.com/kkamegawa/vsextensionforcodex/wiki/unified-slash-menu-skill-invocation_ja) | 2026-08-11 | [Issue #140](https://github.com/kkamegawa/vsextensionforcodex/issues/140) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/unified-slash-menu-skill-invocation) |
+| [実行中 Goal の停止](https://github.com/kkamegawa/vsextensionforcodex/wiki/goal-stop_ja) | 2026-10-11 | [Issue #174](https://github.com/kkamegawa/vsextensionforcodex/issues/174) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/goal-stop) |
 
 ### custom skills の修正作業
 
