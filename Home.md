@@ -30,6 +30,7 @@ a `_ja` suffix marks the Japanese translation of a page.
 
 | Plan | Date | Tracking | 日本語 |
 |---|---|---|---|
+| [Interaction Theme Colors and Persistent Plan Mode](https://github.com/kkamegawa/vsextensionforcodex/wiki/interaction-theme-and-persistent-plan-mode) | 2026-10-12 | [Issue #192](https://github.com/kkamegawa/vsextensionforcodex/issues/192) | [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/interaction-theme-and-persistent-plan-mode_ja) |
 | [Slash Command Integration](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-slash-command-integration) | 2026-07-17 | [Issue #46](https://github.com/kkamegawa/vsextensionforcodex/issues/46) | — |
 | [Fix Missing Slash-Command Candidates](https://github.com/kkamegawa/vsextensionforcodex/wiki/fix-missing-slash-command-candidates) | 2026-07-18 | [Issue #51](https://github.com/kkamegawa/vsextensionforcodex/issues/51) | — |
 | [File Attachment Support](https://github.com/kkamegawa/vsextensionforcodex/wiki/file-attachment-support) | 2026-07-19 | [Issue #67](https://github.com/kkamegawa/vsextensionforcodex/issues/67) | [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/file-attachment-support_ja) |
