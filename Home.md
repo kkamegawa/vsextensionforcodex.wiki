@@ -76,6 +76,7 @@ order so each PR remains independently reviewable:
 | [Collapsible Command Output](https://github.com/kkamegawa/vsextensionforcodex/wiki/collapse-command-output) | 2026-07-20 | [Issue #80](https://github.com/kkamegawa/vsextensionforcodex/issues/80) | [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/collapse-command-output_ja) |
 | [Remaining Usage Flyout](https://github.com/kkamegawa/vsextensionforcodex/wiki/usage-popup) | 2026-07-20 | [Issue #87](https://github.com/kkamegawa/vsextensionforcodex/issues/87) | [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/usage-popup_ja) |
 | [Refresh Codex Usage After Conversation Turns](https://github.com/kkamegawa/vsextensionforcodex/wiki/refresh-usage-after-turn) | 2026-08-12 | [Issue #143](https://github.com/kkamegawa/vsextensionforcodex/issues/143) | [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/refresh-usage-after-turn_ja) |
+| [Transcript Auto-Follow](https://github.com/kkamegawa/vsextensionforcodex/wiki/transcript-auto-follow) | 2026-10-13 | [#205](https://github.com/kkamegawa/vsextensionforcodex/issues/205)<br>[#206](https://github.com/kkamegawa/vsextensionforcodex/issues/206)<br>[#207](https://github.com/kkamegawa/vsextensionforcodex/issues/207)<br>[#208](https://github.com/kkamegawa/vsextensionforcodex/issues/208) | [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/transcript-auto-follow_ja) |
 
 ## Project Scaffold
 

@@ -76,6 +76,7 @@ custom skills 計画には、2026-08-06 に stacked PR 8 件の採用済みレ�
 | [コマンド出力の折りたたみ](https://github.com/kkamegawa/vsextensionforcodex/wiki/collapse-command-output_ja) | 2026-07-20 | [Issue #80](https://github.com/kkamegawa/vsextensionforcodex/issues/80) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/collapse-command-output) |
 | [残りUsage Flyout](https://github.com/kkamegawa/vsextensionforcodex/wiki/usage-popup_ja) | 2026-07-20 | [Issue #87](https://github.com/kkamegawa/vsextensionforcodex/issues/87) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/usage-popup) |
 | [会話ターン終了後のCodex残量更新](https://github.com/kkamegawa/vsextensionforcodex/wiki/refresh-usage-after-turn_ja) | 2026-08-12 | [Issue #143](https://github.com/kkamegawa/vsextensionforcodex/issues/143) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/refresh-usage-after-turn) |
+| [トランスクリプトの最新出力への自動追従](https://github.com/kkamegawa/vsextensionforcodex/wiki/transcript-auto-follow_ja) | 2026-10-13 | [#205](https://github.com/kkamegawa/vsextensionforcodex/issues/205)<br>[#206](https://github.com/kkamegawa/vsextensionforcodex/issues/206)<br>[#207](https://github.com/kkamegawa/vsextensionforcodex/issues/207)<br>[#208](https://github.com/kkamegawa/vsextensionforcodex/issues/208) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/transcript-auto-follow) |
 
 ## プロジェクトScaffold
 
