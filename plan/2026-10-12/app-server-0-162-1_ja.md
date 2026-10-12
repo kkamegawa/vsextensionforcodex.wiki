@@ -30,15 +30,15 @@
 | R1 | #149・#156 は CLOSED | 新しい親 Issue と子 Issue を作成し、#149・#156 を参照する |
 | R2 | 元の差分ファイルがこのマシンに存在しない | `schemas/0.162.1/` を再生成し、`compare-schemas.ps1` で差分を再現する |
 | R3 | 旧サーバーとの互換性が未定義 | 0.159.1 サーバーが `origin`・`loginId` を無視・欠落させても動作することを検証する。regression は 0.159.1 |
-| R4 | `origin` は 4 経路から送信される | Set/Edit、Pause/Resume、Clear、Goal Stop はすべて `origin: "user"` を送る。受信した `automatic` をユーザー承認として扱わない |
+| R4 | `origin` は 4 経路から送信され、schema 上は任意項目（「省略時はユーザー承認とみなさない」） | Set/Edit、Pause/Resume、Clear、Goal Stop はすべて `origin: "user"` を送る。`thread/goal/updated` は origin を持たない |
 | R5 | MCP OAuth 完了はサーバー名だけで照合している | 応答の `loginId` を保持し、完全一致した場合だけ完了とする。`loginId` が無い場合だけサーバー名照合にフォールバックする |
-| R6 | message phase は未対応。turn 完了は `turn/completed` で判定 | 主なリスクは途中回答と最終回答の二重表示。`ThreadHistoryItem` に `Phase` を追加し、ライブ表示と履歴復元に同じ規則を適用する |
+| R6 | message phase は未対応。turn 完了は `turn/completed` で判定 | upstream は途中回答・commentary・最終回答を、それぞれ独自のテキストを持つ別 item として送るため、ライブ表示と履歴で各 1 回表示される。`Phase` の契約フィールドは不要。テストで確認する |
 | R7 | skill path は識別子としてのみ使用 | `NormalizeSkillPath` の絶対パス要件を外す。空・長さ・制御文字の検査は維持する |
 | R8 | `CodexErrorInfo` は既に寛容に読み取っている | テストのみ追加する |
 | R9 | 代理・委譲の経路も sub-agent DTO も存在しない | `parentTurnId`/`rootTurnId` は送信しない。受信テストのみ |
-| R10 | 速度選択は `/fast` のみ | `supportsIndependentSpeedModes` を読み込み、`/fast` の可否と tier 復元を点検する。Ultra Fast の UI は追加しない |
-| R11 | 現在 `-c` override を渡していない。`.cmd`/`.bat` は `cmd /d /s /c` を経由 | 両方の起動経路で固定値ホワイトリストの override を渡す。先に CLI が受け付けることを確認する |
-| R12 | `config/read` は使用 RPC に含まれていない | effective な sandbox 設定を読むために追加する。読めない場合は「不明」と表示する |
+| R10 | `supportsIndependentSpeedModes` はモデルではなく `configRequirements/read` の項目 | 拡張は管理要件による速度制限を適用しないため、ADR-018 に記録し、コードは変更しない |
+| R11 | 現在 `-c` override を渡していない。`.cmd`/`.bat` は `cmd /d /s /c` を経由 | 0.162.1 で `-c` override が有効なことを確認した。両方の起動経路で `features.prefer_mxc=true` または `windows.sandbox=mxc`（クォート不要の TOML 文字列）を渡す |
+| R12 | 管理ポリシー（`allowedWindowsSandboxImplementations`、`network.allowLocalBinding`）は `config/read` ではなく `configRequirements/read` にある | 両方を使う。`config/read` で実効値を、`configRequirements/read` でポリシーを読む。読めない場合は「不明」と表示する |
 
 MXC の選択肢は「Codex 設定に従う」「MXC 優先」（`features.prefer_mxc=true`）「MXC 必須」（`windows.sandbox="mxc"`）です。ローカル stdio のみに適用し、次回のローカル App Server 起動で反映します。拡張機能は管理ポリシーを緩めず、失敗したコマンドを legacy backend で再実行しません。`windowsSandbox/setupStart`（elevated/unelevated）は legacy setup として残します。設定した方式と確認できた状態は分けて表示します。
 
@@ -48,7 +48,7 @@ MXC の選択肢は「Codex 設定に従う」「MXC 優先」（`features.prefe
 2. MXC（#200）: `WindowsSandboxBackendPreference`、`ContractVersions.Current` 23 → 24、設定の永続化、起動 override、`config/read` による診断、sandbox UI、Fake App Server シナリオ。
 3. goal origin と OAuth（#201）: すべてのユーザー経路での origin、フォールバック付きの `loginId` 照合、あり・なし・不一致・先行・接続切替後の Fake シナリオ。
 4. 受信側（#202）: `partial_answer`、不透明な skill path、`supportsIndependentSpeedModes`、エラー・系譜・sub-agent の受信テスト。
-5. 検証と文書（#203）: ビルド、テスト、両バージョンでの smoke、VSIX 検査、実機での MXC 受入、Visual Studio のスクリーンショット、英日の設計・計画・ADR-018・作業記録。
+5. 検証と文書（#203）: ビルド、テスト、両バージョンでの smoke、VSIX 検査、実機での MXC 受入、Visual Studio のスクリーンショット、英日の README・セットアップガイド・設計・計画・ADR-018・作業記録。
 
 ## 検証
 

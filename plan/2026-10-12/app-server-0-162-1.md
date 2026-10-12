@@ -30,15 +30,15 @@ The current `app-server-contract.json` targets 0.159.1 with 0.155.1 as the regre
 | R1 | #149 and #156 are closed | New parent issue with sub-issues; reference #149 and #156 |
 | R2 | The original difference files are not available on this machine | Regenerate `schemas/0.162.1/` and reproduce the differences with `compare-schemas.ps1` |
 | R3 | Older server compatibility was unspecified | Verify that `origin` and `loginId` still work when a 0.159.1 server ignores or omits them; regression = 0.159.1 |
-| R4 | `origin` is sent from four paths | Set/edit, pause/resume, clear, and Goal Stop all send `origin: "user"`; an incoming `automatic` origin is never treated as user approval |
+| R4 | `origin` is sent from four paths and is optional in the schema ("missing provenance does not supply user authorization") | Set/edit, pause/resume, clear, and Goal Stop all send `origin: "user"`; `thread/goal/updated` carries no origin |
 | R5 | MCP OAuth completion currently matches by server name only | Store `loginId` from the response; complete only on an exact match; fall back to server name only when `loginId` is absent |
-| R6 | Message phase is not handled; turn completion uses `turn/completed` | The main risk is duplicate display of partial and final answers. Add `Phase` to `ThreadHistoryItem` and apply one rule to live and restored transcripts |
+| R6 | Message phase is not handled; turn completion uses `turn/completed` | Upstream emits partial, commentary, and final answers as separate items with their own text, so each is shown once live and in history; no `Phase` contract field is needed. Covered by tests |
 | R7 | Skill paths are only used as identifiers | Drop the absolute-path requirement in `NormalizeSkillPath`; keep empty, length, and control-character checks |
 | R8 | `CodexErrorInfo` is already read tolerantly | Tests only |
 | R9 | No delegation path or sub-agent DTO exists | Do not send `parentTurnId`/`rootTurnId`; receive-only tests |
-| R10 | Speed is only `/fast` | Read `supportsIndependentSpeedModes` and check `/fast` eligibility and tier restore; no Ultra Fast UI |
-| R11 | No `-c` overrides are passed today; `.cmd`/`.bat` go through `cmd /d /s /c` | Pass a fixed allow-list of overrides for both launch paths; confirm the CLI accepts them first |
-| R12 | `config/read` is not a used method | Add it to read effective sandbox settings; show "unknown" when unavailable |
+| R10 | `supportsIndependentSpeedModes` is a `configRequirements/read` field, not a model field | The extension does not apply managed speed requirements; recorded in ADR-018, no code change |
+| R11 | No `-c` overrides are passed today; `.cmd`/`.bat` go through `cmd /d /s /c` | Confirmed on 0.162.1 that `-c` overrides take effect. Pass `features.prefer_mxc=true` or `windows.sandbox=mxc` (bare TOML strings, no quoting) on both launch paths |
+| R12 | Managed policy (`allowedWindowsSandboxImplementations`, `network.allowLocalBinding`) is in `configRequirements/read`, not `config/read` | Use both: `config/read` for effective values and `configRequirements/read` for policy; show "unknown" when unavailable |
 
 MXC options: Follow Codex config / Prefer MXC (`features.prefer_mxc=true`) / Require MXC (`windows.sandbox="mxc"`), local stdio only, applied on the next local App Server start. The extension never relaxes managed policy, never re-runs a failed command on the legacy backend, and keeps `windowsSandbox/setupStart` (elevated/unelevated) as the legacy setup path. The configured backend and the observed state are shown separately.
 
@@ -48,7 +48,7 @@ MXC options: Follow Codex config / Prefer MXC (`features.prefer_mxc=true`) / Req
 2. MXC (#200): `WindowsSandboxBackendPreference`, `ContractVersions.Current` 23 → 24, settings persistence, launch overrides, `config/read` diagnostics, sandbox UI, Fake App Server scenarios.
 3. Goal origin and OAuth (#201): origin on all user paths, `loginId` matching with fallback, Fake scenarios for present, absent, mismatched, early, and post-switch completion.
 4. Receive side (#202): `partial_answer`, opaque skill paths, `supportsIndependentSpeedModes`, receive-only tests for errors, lineage, and sub-agents.
-5. Validation and documentation (#203): builds, tests, smoke on both versions, VSIX checks, real-machine MXC acceptance, Visual Studio screenshots, English/Japanese design, plan, ADR-018, and task records.
+5. Validation and documentation (#203): builds, tests, smoke on both versions, VSIX checks, real-machine MXC acceptance, Visual Studio screenshots, English/Japanese README, setup guide, design, plan, ADR-018, and task records.
 
 ## Verification
 
