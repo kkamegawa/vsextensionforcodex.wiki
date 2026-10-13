@@ -31,7 +31,7 @@
 
 | 計画 | 日付 | 追跡 | English |
 |---|---|---|---|
-| [Planから実装・問い合わせへの移行後もStopを維持する](https://github.com/kkamegawa/vsextensionforcodex/wiki/stop-after-plan-questions_ja) | 2026-10-14 | [Issue #22](https://github.com/kkamegawa/vsextensionforcodex/issues/22)、[Issue #188](https://github.com/kkamegawa/vsextensionforcodex/issues/188) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/stop-after-plan-questions) |
+| [Planから実装・問い合わせへの移行後もStopを維持する](https://github.com/kkamegawa/vsextensionforcodex/wiki/stop-after-plan-questions_ja) | 2026-10-14 | [Issue #210](https://github.com/kkamegawa/vsextensionforcodex/issues/210) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/stop-after-plan-questions) |
 | [対話カードのテーマ色と継続する Plan モード](https://github.com/kkamegawa/vsextensionforcodex/wiki/interaction-theme-and-persistent-plan-mode_ja) | 2026-10-12 | [Issue #192](https://github.com/kkamegawa/vsextensionforcodex/issues/192) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/interaction-theme-and-persistent-plan-mode) |
 | [Slash Command Integration](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-slash-command-integration) | 2026-07-17 | [Issue #46](https://github.com/kkamegawa/vsextensionforcodex/issues/46) | — |
 | [Fix Missing Slash-Command Candidates](https://github.com/kkamegawa/vsextensionforcodex/wiki/fix-missing-slash-command-candidates) | 2026-07-18 | [Issue #51](https://github.com/kkamegawa/vsextensionforcodex/issues/51) | — |

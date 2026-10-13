@@ -8,7 +8,7 @@ Preserve the ordinary Interrupt action for locally started turns when moving fro
 
 ## Tracking
 
-Related defects and acceptance work: [Issue #22](https://github.com/kkamegawa/vsextensionforcodex/issues/22) and [Issue #188](https://github.com/kkamegawa/vsextensionforcodex/issues/188).
+Repair tracking: [Issue #210](https://github.com/kkamegawa/vsextensionforcodex/issues/210). Related defects and acceptance work: [Issue #22](https://github.com/kkamegawa/vsextensionforcodex/issues/22) and [Issue #188](https://github.com/kkamegawa/vsextensionforcodex/issues/188).
 
 ## Background
 

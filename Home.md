@@ -31,7 +31,7 @@ a `_ja` suffix marks the Japanese translation of a page.
 
 | Plan | Date | Tracking | 日本語 |
 |---|---|---|---|
-| [Keep Stop Available after Plan Implementation and Questions](https://github.com/kkamegawa/vsextensionforcodex/wiki/stop-after-plan-questions) | 2026-10-14 | [Issue #22](https://github.com/kkamegawa/vsextensionforcodex/issues/22), [Issue #188](https://github.com/kkamegawa/vsextensionforcodex/issues/188) | [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/stop-after-plan-questions_ja) |
+| [Keep Stop Available after Plan Implementation and Questions](https://github.com/kkamegawa/vsextensionforcodex/wiki/stop-after-plan-questions) | 2026-10-14 | [Issue #210](https://github.com/kkamegawa/vsextensionforcodex/issues/210) | [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/stop-after-plan-questions_ja) |
 | [Interaction Theme Colors and Persistent Plan Mode](https://github.com/kkamegawa/vsextensionforcodex/wiki/interaction-theme-and-persistent-plan-mode) | 2026-10-12 | [Issue #192](https://github.com/kkamegawa/vsextensionforcodex/issues/192) | [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/interaction-theme-and-persistent-plan-mode_ja) |
 | [Slash Command Integration](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-slash-command-integration) | 2026-07-17 | [Issue #46](https://github.com/kkamegawa/vsextensionforcodex/issues/46) | — |
 | [Fix Missing Slash-Command Candidates](https://github.com/kkamegawa/vsextensionforcodex/wiki/fix-missing-slash-command-candidates) | 2026-07-18 | [Issue #51](https://github.com/kkamegawa/vsextensionforcodex/issues/51) | — |

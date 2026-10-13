@@ -8,7 +8,7 @@ Planから実装への移行と問い合わせへの回答後も、この拡張�
 
 ## 追跡
 
-関連する不具合と受入確認：[Issue #22](https://github.com/kkamegawa/vsextensionforcodex/issues/22)、[Issue #188](https://github.com/kkamegawa/vsextensionforcodex/issues/188)。
+修正の追跡：[Issue #210](https://github.com/kkamegawa/vsextensionforcodex/issues/210)。関連する不具合と受入確認：[Issue #22](https://github.com/kkamegawa/vsextensionforcodex/issues/22)、[Issue #188](https://github.com/kkamegawa/vsextensionforcodex/issues/188)。
 
 ## 背景
 
