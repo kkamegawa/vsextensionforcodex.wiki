@@ -48,7 +48,7 @@ Key decisions:
 - **Worktree scope:** local connections only, matching the upstream `repository_cwd_filter`.
 - **Account fingerprint:** adds the workspace ID, so a switch with the same email and plan updates the owner boundary.
 - **Conversation text:** a fixed snapshot in a read-only editor tab, with owner-separated storage and deletion on close.
-- **Conversation search:** Alt+Shift+F opens an in-window search with keyboard navigation to matching conversation content.
+- **Conversation search:** the Search conversation button opens an in-window search with keyboard navigation to matching conversation content. Conversation and generated Plan text support selection and copying directly in the tool window.
 - **Contract:** Worker contract v27 and manifest schema v4, which pins the complete Windows package. `codex-package.json` is authoritative for helper executables.
 
 Not adopted: authentication wizards, `account/gcp/setup`, rewrite suggestions from `turn/moderationMetadata`, memory v2 defaults and import, and TUI-only operations.
