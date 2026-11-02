@@ -42,6 +42,8 @@ Key decisions:
 
 - **Tiers:** tiers 0.165 and 0.166 are added, and each tier compares with its own introduction version. Experimental features also require the negotiated capability.
 - **Review:** `/review --new-thread` runs `thread/start` and `inline` `review/start` as one Worker operation on every supported version. Permissions never widen, and the original conversation stays selected until the review has started.
+- **Review permissions and history:** the stable surface sends `sandbox`; a named profile is sent as `permissions` only when experimental is negotiated. The server does not name the review conversation, so history displays its preview.
+- **Network diagnostics:** `/doctor` starts the check; remote connections show the procedure to run on the server.
 - **Linked forks:** 0.166 is the introduction version, and `attachedToThreadId` is the only source of children.
 - **Worktree scope:** local connections only, matching the upstream `repository_cwd_filter`.
 - **Account fingerprint:** adds the workspace ID, so a switch with the same email and plan updates the owner boundary.
