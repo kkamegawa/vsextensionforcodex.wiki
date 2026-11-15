@@ -32,7 +32,7 @@ Decisions:
 - Visual Studio floor: 18.12. Visual Studio 2022 and .NET 8 are no longer supported.
 - The net472 placeholder project `Codex.VisualStudio.Package` is deleted. `Codex.VisualStudio.Contracts` moves from netstandard2.0 to net10.0.
 - .NET 10 and C# 14 features are applied across the codebase.
-- Codex CLI: minimum 0.167.0, target 0.169.0, regression versions 0.167.0, 0.167.2 and 0.168.0.
+- Codex CLI: minimum 0.167.0, target 0.169.0. Only the latest patch release of each minor series is pinned and verified: 0.167.2 and 0.168.0 as regression versions, 0.169.0 as the target. Every 0.167.x release may connect. If a newer patch or minor is released during this work, the pins move to it.
 - All four feature groups are adopted: model provider switching, approval UI improvements, thread management, diagnostics and status display.
 
 ## Design
@@ -65,7 +65,7 @@ Not adopted: Cloud connection, audio attachments, terminal-only features, Vertex
 
 ## Implementation phases
 
-1. Phase 0 — Revise `doc/plan.md` and `doc/design.md`, add ADRs, generate the 0.167–0.169 schemas, and write `doc/app-server-0-169-design.md`.
+1. Phase 0 — Revise `doc/plan.md` and `doc/design.md`, add ADRs, generate the 0.167.2, 0.168.0 and 0.169.0 schemas, and write `doc/app-server-0-169-design.md`.
 2. Phase 1 — Retarget every project to net10.0, delete the net472 placeholder, update the Visual Studio SDK packages to 18.12, remove .NET 8-era pins, and update paths, CI, tests and documents.
 3. Phase 3 — Update `app-server-contract.json`, the schema pin, the version constants and tiers, remove old gates and fallbacks, follow the required protocol changes, and rebase the Fake app-server and tests.
 4. Phase 2 — Replace `lock` on objects with `System.Threading.Lock`, move to `GeneratedRegex`, `params ReadOnlySpan`, extension blocks and the `field` keyword, unify time access on `TimeProvider`, use the WebSocket keep-alive timeout, and use frozen collections on hot paths.
@@ -76,6 +76,6 @@ Not adopted: Cloud connection, audio attachments, terminal-only features, Vertex
 - Every phase: Release build with zero warnings and all Core and UI tests passing.
 - Phase 1: `scripts/Test-VsixContents.ps1`, the manifest values `[18.12,)` and `net10.0`, and a manual check on Visual Studio 2026 18.12 that the tool window opens, the Worker starts and one turn completes, confirmed with screenshots.
 - Phase 2: unchanged test expectations, with the concurrency tests run repeatedly after the lock rewrite.
-- Phase 3: `scripts/validate-contract-manifest.ps1`, `scripts/verify-contract-surface.ps1` and `scripts/smoke-app-server.ps1` with real CLI 0.167.0 and 0.169.0, and a refused connection for CLI 0.166.0.
+- Phase 3: `scripts/validate-contract-manifest.ps1`, `scripts/verify-contract-surface.ps1` and `scripts/smoke-app-server.ps1` with real CLI 0.167.2 and 0.169.0, and a refused connection for CLI 0.166.0.
 - Phase 4: each feature group exercised against real CLI 0.169.0 in Visual Studio 2026, with screenshots in the light and dark themes.
 - Completion: work and verification results recorded in `doc/task.md` with issue links.
