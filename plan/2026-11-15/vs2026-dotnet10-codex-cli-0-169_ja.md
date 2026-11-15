@@ -32,7 +32,7 @@ Codex CLI 0.169.0 がリリースされました。これまでの拡張機能�
 - Visual Studio の下限は 18.12 です。Visual Studio 2022 と .NET 8 のサポートは終了します。
 - net472 のプレースホルダープロジェクト `Codex.VisualStudio.Package` を削除します。`Codex.VisualStudio.Contracts` は netstandard2.0 から net10.0 に移します。
 - .NET 10 と C# 14 の機能をコードベース全体に適用します。
-- Codex CLI は最低 0.167.0、ターゲット 0.169.0 です。固定して検証するのは各マイナー系列の最新パッチだけで、回帰確認は 0.167.2 と 0.168.0、ターゲットは 0.169.0 です。0.167.x はすべて接続できます。作業中に新しいパッチやマイナーがリリースされた場合は、固定するバージョンをそちらへ移します。
+- Codex CLI は最低 0.167.0、ターゲット 0.169.0 です。固定して検証するのは各マイナー系列の最新パッチだけで、回帰確認は 0.167.2 と 0.168.0、ターゲットは 0.169.0 です。0.167.x はすべて接続できます。検証しない 0.167.x がプロトコル互換であることの根拠として、0.167.0 のスキーマを一度だけ生成して 0.167.2 と比較し、結果を ADR に記録します。0.167.0 は固定しません。作業中に新しいパッチやマイナーがリリースされた場合は、固定するバージョンをそちらへ移します。
 - 機能は、モデルプロバイダー切り替え、承認 UI の強化、スレッド管理、診断・状態表示の 4 群すべてを取り込みます。
 
 ## 設計
@@ -50,9 +50,11 @@ Codex CLI 0.169.0 がリリースされました。これまでの拡張機能�
 Codex CLI 契約:
 
 - app-server のペイロードは生成した型を使わず、JSON 要素として読み取ります。バージョン差は機能ティアで扱います。ティアを `Unsupported`、`Baseline`(0.167)、`Tier168`、`Tier169` に組み直し、0.163〜0.166 向けのゲートを削除します。
+- マニフェストでは、受け入れる最低バージョンと固定するバージョンを分けます。`scripts/validate-contract-manifest.ps1` は、最低バージョンが回帰確認バージョンのひとつであること、固定した最古のリリースと一致することを要求しなくなります。代わりに、最低バージョンは固定した最古のリリースと同じマイナー系列で、それを超えないことを要求します。
 - 必須の追従項目は、`personality` の非推奨化、`thread/rollback` の削除、既定のスレッド権限が permission profile として返る変更、`features.multi_agent` の非推奨化、新しい終端エラーです。
+- ペイロードを手で読み取るため、スキーマとメソッド名の検査だけではデコードの正しさを示せません。0.166.0 から 0.169.0 の間に形が変わった要求、応答、通知、サーバー要求のそれぞれについて、スキーマとパーサーの対応表を `doc/app-server-0-169-design.md` に記録し、レビューを受けます。
 
-機能。各群は、既存の要求ヘルパー、通知ディスパッチ、Worker 契約レコード、表示クラスを再利用します。動的な文字列は `SafeMarkdownService`、ログは `ISecretRedactor`、破壊的な操作は `IApprovalPolicyEngine` を通します。
+機能。各群は、既存の要求ヘルパー、通知ディスパッチ、Worker 契約レコード、表示クラスを再利用します。動的な文字列は `SafeMarkdownService`、ログは `ISecretRedactor`、破壊的な操作は `IApprovalPolicyEngine` を通します。各群で、これらの経路を迂回できないことを示すテストを追加します。
 
 | 群 | 内容 |
 |---|---|
@@ -65,9 +67,9 @@ Codex CLI 契約:
 
 ## 実装フェーズ
 
-1. Phase 0 — `doc/plan.md` と `doc/design.md` を改訂し、ADR を追加し、0.167.2・0.168.0・0.169.0 のスキーマを生成して、`doc/app-server-0-169-design.md` を書きます。
-2. Phase 1 — 全プロジェクトを net10.0 に変更し、net472 プレースホルダーを削除し、Visual Studio SDK パッケージを 18.12 に更新し、.NET 8 向けのバージョン固定を外し、パス・CI・テスト・文書を更新します。
-3. Phase 3 — `app-server-contract.json`、スキーマのバージョン指定、バージョン定数とティアを更新し、古いゲートとフォールバックを削除し、必須のプロトコル変更に追従し、Fake app-server とテストを組み直します。
+1. Phase 0 — `doc/plan.md` と `doc/design.md` を改訂し、ADR を追加し、0.167.2・0.168.0・0.169.0 のスキーマを生成し、比較用に一度だけ生成した 0.167.0 のスキーマを 0.167.2 と比較して、`doc/app-server-0-169-design.md` を書きます。
+2. Phase 1 — 全プロジェクトを net10.0 に変更し、net472 プレースホルダーを削除し、Visual Studio SDK パッケージを 18.12 に更新し、.NET 8 向けのバージョン固定を外し、パス・CI・テスト・文書を更新します。パスには `scripts/Test-VsixContents.ps1` の Extension・Worker・Contracts の出力パスを含み、CI にはワークフロー内の 8.0 SDK に関するコメントを含みます。`ci.yml` にある最新 Codex CLI リリースの非ブロッキングのスモークテストは残します。
+3. Phase 3 — `app-server-contract.json` とその validator、スキーマのバージョン指定、バージョン定数とティアを更新し、古いゲートとフォールバックを削除し、スキーマとパーサーの対応表を作りながら必須のプロトコル変更に追従し、Fake app-server とテストを組み直します。
 4. Phase 2 — オブジェクトに対する `lock` を `System.Threading.Lock` に置き換え、`GeneratedRegex`、`params ReadOnlySpan`、extension block、`field` キーワードに移行し、時刻の取得を `TimeProvider` に統一し、WebSocket のキープアライブタイムアウトを使い、ホットパスで frozen コレクションを使います。
 5. Phase 4 — 機能 4 群を、群ごとに 1 つのプルリクエストで実装します。
 
@@ -76,6 +78,6 @@ Codex CLI 契約:
 - 全フェーズ: Release ビルドが警告ゼロで通り、Core と UI のテストがすべて成功すること。
 - Phase 1: `scripts/Test-VsixContents.ps1`、マニフェストの値 `[18.12,)` と `net10.0`。Visual Studio 2026 18.12 でツールウィンドウが開き、Worker が起動し、1 ターンが完了することをスクリーンショットで確認します。
 - Phase 2: テストの期待値を変えずに成功すること。ロック書き換え後は並行処理のテストを繰り返し実行します。
-- Phase 3: 実 CLI 0.167.2 と 0.169.0 で `scripts/validate-contract-manifest.ps1`、`scripts/verify-contract-surface.ps1`、`scripts/smoke-app-server.ps1` を実行します。CLI 0.166.0 の接続が拒否されることも確認します。
-- Phase 4: Visual Studio 2026 と実 CLI 0.169.0 で各機能群を操作し、ライトテーマとダークテーマのスクリーンショットで確認します。
+- Phase 3: 実 CLI 0.167.2 と 0.169.0 で `scripts/validate-contract-manifest.ps1`、`scripts/verify-contract-surface.ps1`、`scripts/smoke-app-server.ps1` を実行します。CLI 0.166.0 の接続が拒否されることも確認します。対応表にある形の変更それぞれを、Fake app-server または実 CLI に対するテストで確認します。バージョン境界のテストは、0.166.x、0.167.0、0.167.2、0.168.0、0.169.0、プレリリースとビルドメタデータ付きのバージョン、ターゲットより新しいバージョンを対象にします。
+- Phase 4: Visual Studio 2026 と実 CLI 0.169.0 で各機能群を操作し、ライトテーマとダークテーマのスクリーンショットで確認します。サニタイズ、秘匿化、承認ポリシーエンジンを迂回できないことをテストで示します。
 - 完了時: 作業内容と検証結果を、issue へのリンクとともに `doc/task.md` に記録します。
