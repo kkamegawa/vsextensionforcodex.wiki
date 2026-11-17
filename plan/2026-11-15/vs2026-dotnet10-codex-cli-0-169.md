@@ -69,7 +69,7 @@ Not adopted: Cloud connection, audio attachments, terminal-only features, Vertex
 
 1. Phase 0 — Revise `doc/plan.md` and `doc/design.md`, add ADRs, generate the 0.167.2, 0.168.0 and 0.169.0 schemas, compare a one-off 0.167.0 schema with 0.167.2, and write `doc/app-server-0-169-design.md`.
 2. Phase 1 — Retarget every project to net10.0, delete the net472 placeholder, update the Visual Studio SDK packages to 18.12, remove .NET 8-era pins, and update paths, CI, tests and documents. The paths include the Extension, Worker and Contracts output paths in `scripts/Test-VsixContents.ps1`, and the CI changes include the workflow comments about the 8.0 SDK. The non-blocking smoke test of the latest Codex CLI release stays in `ci.yml`.
-3. Phase 3 — Update `app-server-contract.json` and its validator, the schema pin, the version constants and tiers, remove old gates and fallbacks, follow the required protocol changes with the schema-to-parser mapping, and rebase the Fake app-server and tests.
+3. Phase 3 — Update app-server-contract.json and its validator, the schema pin, the version constants and tiers, remove old gates and only those protocol fallbacks that the 0.167.0 stable schema proves unnecessary, follow the required protocol changes with the schema-to-parser mapping, and rebase the Fake app-server and tests. Keep filesystem permission read/write shapes while the minimum-version schema still defines them.
 4. Phase 2 — Replace `lock` on objects with `System.Threading.Lock`, move to `GeneratedRegex`, `params ReadOnlySpan`, extension blocks and the `field` keyword, unify time access on `TimeProvider`, use the WebSocket keep-alive timeout, and use frozen collections on hot paths.
 5. Phase 4 — Implement the four feature groups, one pull request per group.
 

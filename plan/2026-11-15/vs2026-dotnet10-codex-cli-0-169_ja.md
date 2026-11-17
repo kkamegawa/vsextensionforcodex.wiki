@@ -69,7 +69,7 @@ Codex CLI 契約:
 
 1. Phase 0 — `doc/plan.md` と `doc/design.md` を改訂し、ADR を追加し、0.167.2・0.168.0・0.169.0 のスキーマを生成し、比較用に一度だけ生成した 0.167.0 のスキーマを 0.167.2 と比較して、`doc/app-server-0-169-design.md` を書きます。
 2. Phase 1 — 全プロジェクトを net10.0 に変更し、net472 プレースホルダーを削除し、Visual Studio SDK パッケージを 18.12 に更新し、.NET 8 向けのバージョン固定を外し、パス・CI・テスト・文書を更新します。パスには `scripts/Test-VsixContents.ps1` の Extension・Worker・Contracts の出力パスを含み、CI にはワークフロー内の 8.0 SDK に関するコメントを含みます。`ci.yml` にある最新 Codex CLI リリースの非ブロッキングのスモークテストは残します。
-3. Phase 3 — `app-server-contract.json` とその validator、スキーマのバージョン指定、バージョン定数とティアを更新し、古いゲートとフォールバックを削除し、スキーマとパーサーの対応表を作りながら必須のプロトコル変更に追従し、Fake app-server とテストを組み直します。
+3. Phase 3 — app-server-contract.json と validator、schema pin、バージョン定数とtierを更新し、古いゲートと0.167.0 stable schemaが不要と証明するprotocol fallbackのみを削除し、schema-to-parser mappingを作りながら必須のprotocol変更に追従し、Fake app-serverとテストを組み直します。最低対応版schemaが定義するfilesystem permissionのread/write形状は維持します。
 4. Phase 2 — オブジェクトに対する `lock` を `System.Threading.Lock` に置き換え、`GeneratedRegex`、`params ReadOnlySpan`、extension block、`field` キーワードに移行し、時刻の取得を `TimeProvider` に統一し、WebSocket のキープアライブタイムアウトを使い、ホットパスで frozen コレクションを使います。
 5. Phase 4 — 機能 4 群を、群ごとに 1 つのプルリクエストで実装します。
 
