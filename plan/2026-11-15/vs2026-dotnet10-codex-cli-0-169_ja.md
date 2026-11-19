@@ -35,6 +35,12 @@ Codex CLI 0.169.0 がリリースされました。これまでの拡張機能�
 - Codex CLI は最低 0.167.0、ターゲット 0.169.0 です。固定して検証するのは各マイナー系列の最新パッチだけで、回帰確認は 0.167.2 と 0.168.0、ターゲットは 0.169.0 です。0.167.x はすべて接続できます。検証しない 0.167.x がプロトコル互換であることの根拠として、0.167.0 のスキーマを一度だけ生成して 0.167.2 と比較し、結果を ADR に記録します。0.167.0 は固定しません。作業中に新しいパッチやマイナーがリリースされた場合は、固定するバージョンをそちらへ移します。
 - 機能は、モデルプロバイダー切り替え、承認 UI の強化、スレッド管理、診断・状態表示の 4 群すべてを取り込みます。
 
+## Codex CLI 0.170 への移行
+
+Phase 4 では以下の4機能群を実装し、受け入れ確認には CLI 0.169.0 を使います。最低対応 0.168.0・推奨 0.170.0 への移行は [#326 と 0.170 対応計画](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-cli-0-170-support_ja) で追跡します。0.168 で利用可能な一般向け機能は [#331](https://github.com/kkamegawa/vsextensionforcodex/issues/331) の互換性確認に含めます。回答表示指示、環境ごとの MCP 識別、Enterprise MCP サインインと OTLP 案内は、それぞれ [#328](https://github.com/kkamegawa/vsextensionforcodex/issues/328)、[#329](https://github.com/kkamegawa/vsextensionforcodex/issues/329)、[#330](https://github.com/kkamegawa/vsextensionforcodex/issues/330) で追跡します。
+
+組織のコマンド承認とポリシー関連の表示は Phase 4 で実装します。Enterprise 専用の受け入れ確認は免除し、通常の回帰チェックには、管理チェックポイントで利用者の判断を必須にするローカルの承認ポリシーを含めます。
+
 ## 設計
 
 設計先行で進めます。コードを変更する前に設計書と ADR を改訂します。機能の設計は、生成した 0.167〜0.169 のスキーマを根拠に確定し、承認を得てから機能フェーズに入ります。各フェーズは個別のプルリクエストにし、完了した sub-issue ごとにクローズキーワードを 1 つずつ書きます。
@@ -58,10 +64,10 @@ Codex CLI 契約:
 
 | 群 | 内容 |
 |---|---|
-| モデルプロバイダー切り替え | `modelProvider/list`、`modelProvider/default/set`、`model/list` のプロバイダー指定。モデルピッカーの上にプロバイダー選択を置きます。プロバイダーの未設定やポリシー違反のエラーには案内を表示します。 |
-| 承認 UI の強化 | MCP 承認にツール名と annotation hints を表示します。管理ポリシーによる `humanCommand` チェックポイントは、組織ポリシーが要求する承認として表示し、自動承認しません。 |
-| スレッド管理 | `thread/archive`、`thread/delete`、`thread/search`、`thread/revert`、`thread/section/changed`。削除と巻き戻しには確認を必須にします。 |
-| 診断・状態表示 | MCP の起動エラー、遅延起動、遅延出力。`budget_reached`、`tooManyDenials`、フック拒否には専用のメッセージを表示します。アシスタントのトークン数とアカウントのセキュリティリマインダーも表示します。 |
+| モデルプロバイダー切り替え | 0.169 以降で `modelProvider/list` とプロバイダー指定付きの `model/list`、`thread/start`、ゲートウェイ OAuth を使います。`canChangeDefault` が許可する場合、明示操作で `config/value/write` を使い `model_provider` を更新します。既存・再開した会話のプロバイダーを維持し、未設定・ポリシー違反・不一致を案内します。 |
+| 承認 UI の強化 | MCP ツール名と、使用可能な読み取り専用・破壊的・冪等・外部アクセスのヒントを表示します。`experimentalApi` の下で `requiredHumanApproval` を宣言し、`humanCommand` では利用者の判断を必須にします。 |
+| スレッド管理 | アーカイブと復元、削除・巻き戻しの確認と承認、履歴の再読み込み、実験的な `thread/search` とタイトル検索へのフォールバック、セクションの一覧・絞り込み・同期に対応します。 |
+| 診断・状態表示 | MCP の起動失敗と遅延起動状態、`sessionBudgetExceeded`、`tooManyDenials`、0.169 以降の `inferenceHookDenied` を表示します。0.168 以降で `item/completed.contentTokenCount`、0.169 以降でアカウントのセキュリティリマインダーを表示します。承認済み設計では MCP の遅延起動を状態表示の対象とし、履歴のツール出力はインラインで表示します。 |
 
 取り込まないもの: Cloud 接続、音声添付、ターミナル専用機能、Vertex AI と Bedrock のセットアップウィザード、message-board API、`userVerification/*`、アニメーション画像生成。
 
@@ -79,5 +85,5 @@ Codex CLI 契約:
 - Phase 1: `scripts/Test-VsixContents.ps1`、マニフェストの値 `[18.12,)` と `net10.0`。Visual Studio 2026 18.12 でツールウィンドウが開き、Worker が起動し、1 ターンが完了することをスクリーンショットで確認します。
 - Phase 2: テストの期待値を変えずに成功すること。ロック書き換え後は並行処理のテストを繰り返し実行します。
 - Phase 3: 実 CLI 0.167.2 と 0.169.0 で `scripts/validate-contract-manifest.ps1`、`scripts/verify-contract-surface.ps1`、`scripts/smoke-app-server.ps1` を実行します。CLI 0.166.0 の接続が拒否されることも確認します。対応表にある形の変更それぞれを、Fake app-server または実 CLI に対するテストで確認します。バージョン境界のテストは、0.166.x、0.167.0、0.167.2、0.168.0、0.169.0、プレリリースとビルドメタデータ付きのバージョン、ターゲットより新しいバージョンを対象にします。
-- Phase 4: Visual Studio 2026 と実 CLI 0.169.0 で各機能群を操作し、ライトテーマとダークテーマのスクリーンショットで確認します。サニタイズ、秘匿化、承認ポリシーエンジンを迂回できないことをテストで示します。
+- Phase 4: Visual Studio 2026 と実 CLI 0.169.0 で一般向け機能を操作し、ライト・ダークテーマのスクリーンショットを取得します。サニタイズ、秘匿化と承認ポリシーの適用を通常の回帰チェックで確認します。Enterprise 専用の受け入れ確認は免除します。
 - 完了時: 作業内容と検証結果を、issue へのリンクとともに `doc/task.md` に記録します。

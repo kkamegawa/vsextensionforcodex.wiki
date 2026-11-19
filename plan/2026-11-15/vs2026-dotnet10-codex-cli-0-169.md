@@ -35,6 +35,12 @@ Decisions:
 - Codex CLI: minimum 0.167.0, target 0.169.0. Only the latest patch release of each minor series is pinned and verified: 0.167.2 and 0.168.0 as regression versions, 0.169.0 as the target. Every 0.167.x release may connect. The 0.167.0 schema is generated once and compared with 0.167.2 as the evidence that the unverified 0.167.x releases are protocol-compatible; the result is recorded in the ADR and 0.167.0 is not pinned. If a newer patch or minor is released during this work, the pins move to it.
 - All four feature groups are adopted: model provider switching, approval UI improvements, thread management, diagnostics and status display.
 
+## Transition to Codex CLI 0.170
+
+Phase 4 still delivers the four feature groups listed below, with CLI 0.169.0 as the acceptance target. [#326 and the 0.170 plan](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-cli-0-170-support) track the new minimum of 0.168.0 and recommended 0.170.0. The general 0.168-compatible feature subset enters the compatibility matrix in [#331](https://github.com/kkamegawa/vsextensionforcodex/issues/331). Versioned answer display, MCP environment identity, and Enterprise MCP sign-in and OTLP guidance are tracked by [#328](https://github.com/kkamegawa/vsextensionforcodex/issues/328), [#329](https://github.com/kkamegawa/vsextensionforcodex/issues/329), and [#330](https://github.com/kkamegawa/vsextensionforcodex/issues/330), respectively.
+
+The managed command checkpoint and policy-related paths remain in the Phase 4 implementation. Enterprise-specific acceptance is waived. Ordinary regression checks include the local approval policy that requires a direct decision for a managed checkpoint.
+
 ## Design
 
 The work is design-first. Design documents and ADRs are revised before code changes, and the feature design is fixed from the generated 0.167–0.169 schemas and approved before the feature phase starts. Each phase lands as its own pull request, with one closing keyword per completed sub-issue.
@@ -58,10 +64,10 @@ Features. Each group reuses the existing request helpers, notification dispatch,
 
 | Group | Content |
 |---|---|
-| Model provider switching | `modelProvider/list`, `modelProvider/default/set`, and provider selection on `model/list`. A provider selector above the model picker. Guidance for provider configuration and policy errors. |
-| Approval UI improvements | Tool name and annotation hints on MCP approvals. Managed `humanCommand` checkpoints shown as approvals required by organization policy, never approved automatically. |
-| Thread management | `thread/archive`, `thread/delete`, `thread/search`, `thread/revert`, and `thread/section/changed`. Delete and revert require confirmation. |
-| Diagnostics and status display | MCP startup errors, lazy startup and deferred output. Dedicated messages for `budget_reached`, `tooManyDenials` and hook denials. Assistant token counts. Account security reminders. |
+| Model provider switching | On 0.169+, use `modelProvider/list`, provider-scoped `model/list`, `thread/start`, and gateway OAuth. An explicit default change uses `config/value/write` for `model_provider` when `canChangeDefault` allows it. Preserve the provider of existing and resumed conversations and explain configuration, policy and provider mismatch errors. |
+| Approval UI improvements | Present the MCP tool name and available read-only, destructive, idempotent and open-world hints. With `experimentalApi`, declare `requiredHumanApproval` and require a direct decision for `humanCommand`. |
+| Thread management | Archive and unarchive, confirm and authorize delete and revert, reload restored history, use experimental `thread/search` with a title-filter fallback, and list, filter and synchronize sections. |
+| Diagnostics and status display | Show MCP startup failure and deferred-startup status, `sessionBudgetExceeded`, `tooManyDenials`, and `inferenceHookDenied` on 0.169+. Show assistant `item/completed.contentTokenCount` on 0.168+ and account security reminders on 0.169+. The approved design distinguishes deferred MCP startup from deferred history output. Historical tool output stays inline. |
 
 Not adopted: Cloud connection, audio attachments, terminal-only features, Vertex AI and Bedrock setup wizards, message-board APIs, `userVerification/*`, animated image generation.
 
@@ -79,5 +85,5 @@ Not adopted: Cloud connection, audio attachments, terminal-only features, Vertex
 - Phase 1: `scripts/Test-VsixContents.ps1`, the manifest values `[18.12,)` and `net10.0`, and a manual check on Visual Studio 2026 18.12 that the tool window opens, the Worker starts and one turn completes, confirmed with screenshots.
 - Phase 2: unchanged test expectations, with the concurrency tests run repeatedly after the lock rewrite.
 - Phase 3: `scripts/validate-contract-manifest.ps1`, `scripts/verify-contract-surface.ps1` and `scripts/smoke-app-server.ps1` with real CLI 0.167.2 and 0.169.0, and a refused connection for CLI 0.166.0. Every changed shape in the schema-to-parser mapping has a test against the Fake app-server or real CLI. Version boundary tests cover 0.166.x, 0.167.0, 0.167.2, 0.168.0, 0.169.0, prerelease and build-metadata versions, and a version newer than the target.
-- Phase 4: each feature group exercised against real CLI 0.169.0 in Visual Studio 2026, with screenshots in the light and dark themes, and tests showing that sanitizing, redaction and the approval policy engine cannot be bypassed.
+- Phase 4: verify generally available features with real CLI 0.169.0 in Visual Studio 2026 and capture Light and Dark theme screenshots. Cover sanitization, redaction and approval-policy enforcement in ordinary regression. Enterprise-specific acceptance is waived.
 - Completion: work and verification results recorded in `doc/task.md` with issue links.
