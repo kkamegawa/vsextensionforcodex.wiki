@@ -35,11 +35,11 @@ Codex CLI 0.169.0 がリリースされました。これまでの拡張機能�
 - Codex CLI は最低 0.167.0、ターゲット 0.169.0 です。固定して検証するのは各マイナー系列の最新パッチだけで、回帰確認は 0.167.2 と 0.168.0、ターゲットは 0.169.0 です。0.167.x はすべて接続できます。検証しない 0.167.x がプロトコル互換であることの根拠として、0.167.0 のスキーマを一度だけ生成して 0.167.2 と比較し、結果を ADR に記録します。0.167.0 は固定しません。作業中に新しいパッチやマイナーがリリースされた場合は、固定するバージョンをそちらへ移します。
 - 機能は、モデルプロバイダー切り替え、承認 UI の強化、スレッド管理、診断・状態表示の 4 群すべてを取り込みます。
 
-## Codex CLI 0.170 への移行
+## Codex CLI 0.171 への移行
 
-Phase 4 では以下の4機能群を実装し、受け入れ確認には CLI 0.169.0 を使います。最低対応 0.168.0・推奨 0.170.0 への移行は [#326 と 0.170 対応計画](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-cli-0-170-support_ja) で追跡します。0.168 で利用可能な一般向け機能は [#331](https://github.com/kkamegawa/vsextensionforcodex/issues/331) の互換性確認に含めます。回答表示指示、環境ごとの MCP 識別、Enterprise MCP サインインと OTLP 案内は、それぞれ [#328](https://github.com/kkamegawa/vsextensionforcodex/issues/328)、[#329](https://github.com/kkamegawa/vsextensionforcodex/issues/329)、[#330](https://github.com/kkamegawa/vsextensionforcodex/issues/330) で追跡します。
+Phase 4 の4機能群は引き続き CLI 0.169.0 で受け入れ確認します。[#326](https://github.com/kkamegawa/vsextensionforcodex/issues/326) は、接続下限 0.169.0・回帰固定版 0.169.1 と 0.170.0・推奨 0.171.0 への移行を追跡します。[#327](https://github.com/kkamegawa/vsextensionforcodex/issues/327) で 0.167・0.168 系の対応を削除し、[#331](https://github.com/kkamegawa/vsextensionforcodex/issues/331) で互換性を確認します。後続版ごとの機能条件と追加実装は [0.169〜0.171 対応計画](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-cli-0-170-support_ja) に記載します。
 
-組織のコマンド承認とポリシー関連の表示は Phase 4 で実装します。Enterprise 専用の受け入れ確認は免除し、通常の回帰チェックには、管理チェックポイントで利用者の判断を必須にするローカルの承認ポリシーを含めます。
+組織のコマンド承認とポリシー関連の表示は Phase 4 で実装します。Enterprise 専用の受け入れ確認は免除します。管理チェックポイントで利用者の判断を必須にするローカルの承認ポリシーは通常の回帰確認に含めます。
 
 ## 設計
 

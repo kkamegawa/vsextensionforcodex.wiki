@@ -1,68 +1,55 @@
-# Codex CLI 0.170 対応計画
+# Codex CLI 0.169〜0.171 対応計画
 
 [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-cli-0-170-support)
 
-## 背景
+## バージョン方針
 
-Visual Studio 拡張機能では [#272](https://github.com/kkamegawa/vsextensionforcodex/issues/272) で Codex CLI 0.169 の機能を取り込んでいる。最低対応を 0.168.0 に引き上げ、0.170.0 に必要な変更を追加する。推奨は 0.170.0 とし、0.169 の機能対応は既存 Issue で進める。
+| 用途 | CLI バージョン |
+| --- | --- |
+| ローカル・リモート接続の最低対応 | 0.169.0 |
+| 回帰確認の固定版 | 0.169.1 と 0.170.0 |
+| ターゲットと推奨版 | 0.171.0 |
 
-[Codex CLI 0.170.0 リリース](https://github.com/openai/codex/releases/tag/rust-v0.170.0)
+0.169.0 は最低版のスモークに使います。生成した stable・experimental スキーマが 0.169.1 と同等であることを確認します。バージョン比較は従来の Semantic Versioning の優先順位を使い、ターゲットより新しい版には確認状況を案内します。
 
-## 対応範囲と実装順序
+[親 Issue #326](https://github.com/kkamegawa/vsextensionforcodex/issues/326) · [0.169.1 リリース](https://github.com/openai/codex/releases/tag/rust-v0.169.1) · [0.170.0 リリース](https://github.com/openai/codex/releases/tag/rust-v0.170.0) · [0.171.0 リリース](https://github.com/openai/codex/releases/tag/rust-v0.171.0)
 
-### 1. バージョン方針とプロトコル
+## 実装
 
-ローカルとリモートの最低対応を 0.168.0 にする。0.167.x 以下は initialize の後、initialized の前に拒否する。0.168 をベースラインとし、0.169 の機能条件を維持する。0.170 固有機能は該当する契約とネゴシエーション済みの機能に基づいて有効化する。
+### 1. ベースラインを移行する
 
-- バージョン方針の ADR、英日設計書、対応バージョン情報、利用者向け案内、CI を更新する。
-- Windows 用 0.170.0 配布物とハッシュを固定し、stable・experimental スキーマを 0.168.0 と 0.169.0 の両方と比較する。影響を受けるメッセージの解析と Worker 契約の方針を記録する。
-- バージョン境界、プレリリースの優先順位、ビルドメタデータ、将来バージョンを確認する。[#270](https://github.com/kkamegawa/vsextensionforcodex/issues/270) と [#272](https://github.com/kkamegawa/vsextensionforcodex/issues/272) の作業に合わせる。
+バージョン方針の ADR、英日設計、契約 manifest、ビルド用スキーマの固定、CI マトリクス、セットアップ案内を更新します。0.167・0.168 系の配布物ピン、スキーマ比較、回帰フィクスチャ、その版だけに必要だった分岐を削除します。0.169 までの機能条件をベースラインに統合し、対応版に必要な任意フィールドの処理、機能条件、フォールバックを維持します。接続初期化時に 0.169.0 未満を拒否し、推奨の 0.171.0 パッケージへの更新を案内します。旧版は拒否確認に使い、過去の実装記録を保存します。
 
-### 2. アシスタント回答の表示
+[#327](https://github.com/kkamegawa/vsextensionforcodex/issues/327)・[前回の契約対応 #270](https://github.com/kkamegawa/vsextensionforcodex/issues/270)
 
-0.170 の v1 回答表示契約を採用し、0.169 の設計判断からの変更を記録する。show は本文と対応する注記、hide は指定の代替表示、block は理由に応じた安全な表示とする。moderated が true で表示指示が欠落・無効・未対応の場合は本文を伏せる。moderation のない通常回答と、0.168・0.169 の表示処理を維持する。
+### 2. 既存の4機能群を拡張する
 
-履歴・再開・fork は初回描画前に指示を適用する。ライブターンではストリーミングを続け、完了通知で判定が届いた時点で表示とコピー対象を置換または抑制する。それ以前の差分は表示されている場合がある。診断には抑制済みの生データを含めない。既存のサニタイズ、秘匿化、リンク処理を使う。
+- **モデルプロバイダー。** 0.171.0 以降は stable の `modelProvider/default/set` に `providerId` を渡します。0.169・0.170 は承認済みの `config/value/write` を使います。`canChangeDefault` を適用し、利用者の操作ごとに1回だけ書き込みます。成功時や結果が不明な場合は読み直し、書き込みは再送しません。GPT-6.2 Sol・Astra を含め、利用可能なモデルは `model/list` の応答で決めます。[#302](https://github.com/kkamegawa/vsextensionforcodex/issues/302)・[既定値 API](https://github.com/openai/codex/pull/61397)・[モデルカタログ](https://github.com/openai/codex/pull/62106)
+- **承認と診断。** 前のターンの完了が遅れても現在の承認が維持されることと、作業ディレクトリ変更後も権限プロファイルが維持されることを確認します。0.171 の `workspaceRoutingReady` は同一所有者を確認してから準備完了として扱い、理由が不明・欠損、または所有者が異なる場合は従来どおり無効化します。0.171 の `bioPolicy` は自動再試行しない拒否として表示し、それ以前の版は既存の終端エラー処理を使います。[#303](https://github.com/kkamegawa/vsextensionforcodex/issues/303)・[#305](https://github.com/kkamegawa/vsextensionforcodex/issues/305)・[遅延した完了](https://github.com/openai/codex/pull/61801)・[権限プロファイル](https://github.com/openai/codex/pull/61195)・[アカウント更新](https://github.com/openai/codex/pull/62145)・[ポリシーエラー](https://github.com/openai/codex/pull/62176)
+- **スレッド管理。** 対応版でセクションの一覧・絞り込み・同期を維持します。0.171 で実験 API が有効なら `thread/search/stream` とキャンセルを使います。途中結果をサニタイズし、リクエストと接続を照合して古い通知を無視し、最終ページで結果を確定します。0.169・0.170 で実験 API が有効なら一括検索、無効ならタイトル検索を使います。0.171 で拡大された実験的な既読通知は現在の所有者が持つ既知の行に適用し、再接続後に読み直します。[#304](https://github.com/kkamegawa/vsextensionforcodex/issues/304)・[途中結果付き検索](https://github.com/openai/codex/pull/62132)・[既読通知](https://github.com/openai/codex/pull/61852)
 
-各モード、未対応バージョン・モード、メタデータ欠落、ストリーミング完了、履歴・再開・fork、コピー、診断を確認する。
+Phase 4 の受け入れでは従来どおり 0.169 の4機能群を確認します。以降の互換性確認では、追加動作を該当する版で検証します。[#272](https://github.com/kkamegawa/vsextensionforcodex/issues/272)
 
-[上流 #60904](https://github.com/openai/codex/pull/60904)
+### 3. アシスタント回答の表示指示を適用する
 
-### 3. MCP サーバーの識別
+0.170 以降は、各アシスタントメッセージの本文を項目完了と表示判定まで保留し、その間は進行状態を表示します。表示・コピー・診断で本文を公開する前に `show`・`hide`・`block` を適用します。モデレーションが明示され、指示が欠損・無効・未対応なら本文を伏せます。通常の完了したメッセージにモデレーション情報がなければ表示します。中断・切断時は未確定の本文を破棄し、確定した履歴を使います。履歴・再開・fork では初回表示前に判定します。0.169 のストリーミングは従来どおりです。
 
-実験機能 multi_environment_mcp が有効な場合に同名サーバーを区別する。Worker と UI の契約変更に先立ち、一覧、リソース、承認で利用できる 0.170 の公開 app-server フィールドを確認する。操作を通してサーバーが返した識別情報を維持する。複数候補があり宛先を決められない場合、その操作だけを無効にする。単一環境の操作と [#305](https://github.com/kkamegawa/vsextensionforcodex/issues/305) の診断を維持する。
+[#328](https://github.com/kkamegawa/vsextensionforcodex/issues/328)・[バージョン付き回答表示](https://github.com/openai/codex/pull/60904)
 
-契約で識別可能な同名サーバーの操作先、曖昧な操作の抑制、既定の単一環境を確認する。
+### 4. MCP の登録スコープを維持する
 
-[上流 #60905](https://github.com/openai/codex/pull/60905)
+0.171 の公開 MCP 契約で、スレッド情報・サーバー名・登録スコープの `environmentId` を、状態・リソース・ツール呼び出し・OAuth・承認の各経路に引き継ぎます。環境が null の場合はスレッド全体の登録です。環境で状態を絞る場合は `threadId` と `serverName` を指定します。対応する操作でセレクターを使い、宛先が曖昧な操作を抑止します。通常の単一環境の経路を維持し、同名サーバー間で操作を取り違えないことを確認します。
 
-### 4. Enterprise MCP と OTLP
+[#329](https://github.com/kkamegawa/vsextensionforcodex/issues/329)・[複数環境の MCP](https://github.com/openai/codex/pull/60905)・[登録スコープ](https://github.com/openai/codex/pull/61257)
 
-公開 app-server 契約が提供する状態、操作、エラーを使い、Enterprise 管理下の MCP サインインに対応する。アカウントとサインイン状態を対象サーバーに結び付け、管理ポリシーに従う。表示メッセージをサニタイズし、ログの機密情報を秘匿化する。
+### 5. Enterprise MCP と OTLP に対応する
 
-明示的に構成した OTLP HTTP exporter 向けに otel.headers_helper と otel.headers_helper_refresh_interval_ms の設定を案内する。ヘルパーの実行と資格情報の更新は CLI が担う。管理要件で指定された exporter はヘルパーの適用外とする。資格情報とヘッダー値は画面・ログに含めない。
+公開のサインイン・状態・ポリシー契約を使い、認証、トークン交換、ヘルパー実行は CLI が担います。更新トークンを発行しない IdP には 0.171 を案内します。0.170 ではユーザー設定の OTLP HTTP ヘルパーは対象となるユーザー設定の exporter に適用します。0.171 ではシステム・MDM の管理要件でも、同じポリシー階層で OTLP HTTP exporter とヘルパーの絶対パスを指定できます。Cloud の管理要件は対象外です。画面とログに資格情報やヘッダー値を含めません。Enterprise 実環境の受け入れを免除し、その制限を記録して通常のビルド・回帰確認を適用します。
 
-Enterprise 専用の検証は免除する。実装 Issue とリリースノートに「実装済み・Enterprise 環境未検証」と記録する。通常のビルド・回帰チェックは適用する。
+[#330](https://github.com/kkamegawa/vsextensionforcodex/issues/330)・[Enterprise MCP サインイン](https://github.com/openai/codex/pull/62129)・[ユーザー設定の OTLP ヘルパー](https://github.com/openai/codex/pull/61028)・[管理下の OTLP](https://github.com/openai/codex/pull/62110)
 
-[Enterprise MCP #60905](https://github.com/openai/codex/pull/60905)・[OTLP #61028](https://github.com/openai/codex/pull/61028)
+## 検証
 
-### 5. 受け入れ確認
+バージョン移行を先に取り込みます。固定版で stable・experimental のスキーマ生成、メソッドと差分の検証を行い、実 CLI で固定版と最低版のスモークを実施します。ローカル・リモートの接続判定と、実 CLI 0.168.0 の `initialized` 前の拒否を確認します。プレリリース、ビルドメタデータ、ターゲットより新しい版の扱いを確認します。該当する版で通常の機能回帰を検証し、応答処理や操作先の境界は Fake app-server で確認します。UI 変更は Visual Studio 2026 のライト・ダークのスクリーンショットで確認します。Release ビルドの警告ゼロと Core・UI テストの成功を条件とします。[#331](https://github.com/kkamegawa/vsextensionforcodex/issues/331)
 
-0.168.0、0.169.0、0.170.0 で契約・スモークチェックを実施する。実 CLI 0.167.2 の拒否、ローカル・リモートのバージョン判定、プレリリース、ビルドメタデータ、将来バージョンを確認する。
-
-Fake app-server で回答表示と同名 MCP の操作先を確認する。MCP OAuth のキャンセルと再試行、再接続時の会話表示、空白を含む会話検索を確認する。UI 変更は Visual Studio 2026 のライト・ダークテーマでスクリーンショットを取得する。Release ビルドは警告ゼロ、Core・UI テストは全件成功とし、実装の追跡文書に結果を記録する。Enterprise 専用の検証は免除する。
-
-## 上流の変更
-
-実験的な応答フィールド biometricType をスキーマ差分に記録する。WebRTC の通話開始は TUI の変更である。Cloud 接続、リアルタイム音声 UI、Windows 生体認証は今回の範囲外とする。大きな WebSocket リクエストの HTTP フォールバックと Windows ファイル置換の修正は CLI 更新で取り込む。
-
-[生体認証応答 #60948](https://github.com/openai/codex/pull/60948)・[WebRTC #61172](https://github.com/openai/codex/pull/61172)
-
-## 追跡 Issue
-
-- [#326 Codex CLI 0.170 対応](https://github.com/kkamegawa/vsextensionforcodex/issues/326)
-- [#327 最低対応 0.168.0 と 0.170.0 対応](https://github.com/kkamegawa/vsextensionforcodex/issues/327)
-- [#328 アシスタント回答の表示](https://github.com/kkamegawa/vsextensionforcodex/issues/328)
-- [#329 環境ごとの MCP サーバー識別](https://github.com/kkamegawa/vsextensionforcodex/issues/329)
-- [#330 Enterprise MCP サインインと OTLP 案内](https://github.com/kkamegawa/vsextensionforcodex/issues/330)
-- [#331 0.168–0.170 の互換性確認](https://github.com/kkamegawa/vsextensionforcodex/issues/331)
+TUI のワークスペース、プレビュー、入力 Undo/Redo、カスタムの状態表示、デバイスのペアリング、非対話型のリモート `exec` は CLI 側の機能として扱います。[0.171 リリースノート](https://github.com/openai/codex/releases/tag/rust-v0.171.0)

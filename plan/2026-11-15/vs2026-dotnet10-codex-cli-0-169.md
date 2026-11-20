@@ -35,11 +35,11 @@ Decisions:
 - Codex CLI: minimum 0.167.0, target 0.169.0. Only the latest patch release of each minor series is pinned and verified: 0.167.2 and 0.168.0 as regression versions, 0.169.0 as the target. Every 0.167.x release may connect. The 0.167.0 schema is generated once and compared with 0.167.2 as the evidence that the unverified 0.167.x releases are protocol-compatible; the result is recorded in the ADR and 0.167.0 is not pinned. If a newer patch or minor is released during this work, the pins move to it.
 - All four feature groups are adopted: model provider switching, approval UI improvements, thread management, diagnostics and status display.
 
-## Transition to Codex CLI 0.170
+## Transition to Codex CLI 0.171
 
-Phase 4 still delivers the four feature groups listed below, with CLI 0.169.0 as the acceptance target. [#326 and the 0.170 plan](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-cli-0-170-support) track the new minimum of 0.168.0 and recommended 0.170.0. The general 0.168-compatible feature subset enters the compatibility matrix in [#331](https://github.com/kkamegawa/vsextensionforcodex/issues/331). Versioned answer display, MCP environment identity, and Enterprise MCP sign-in and OTLP guidance are tracked by [#328](https://github.com/kkamegawa/vsextensionforcodex/issues/328), [#329](https://github.com/kkamegawa/vsextensionforcodex/issues/329), and [#330](https://github.com/kkamegawa/vsextensionforcodex/issues/330), respectively.
+Phase 4 acceptance still uses CLI 0.169.0 for the four feature groups. [#326](https://github.com/kkamegawa/vsextensionforcodex/issues/326) tracks the new minimum of 0.169.0, regression pins 0.169.1 and 0.170.0, and recommended 0.171.0. [#327](https://github.com/kkamegawa/vsextensionforcodex/issues/327) will remove support for 0.167 and 0.168, and [#331](https://github.com/kkamegawa/vsextensionforcodex/issues/331) will verify compatibility. The [0.169–0.171 support plan](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-cli-0-170-support) defines the additional features and their version gates.
 
-The managed command checkpoint and policy-related paths remain in the Phase 4 implementation. Enterprise-specific acceptance is waived. Ordinary regression checks include the local approval policy that requires a direct decision for a managed checkpoint.
+Phase 4 includes managed command checkpoints and policy-related display. Enterprise-specific acceptance is waived. Ordinary regression checks cover the local approval policy that requires a direct decision for a managed checkpoint.
 
 ## Design
 

@@ -1,68 +1,55 @@
-# Codex CLI 0.170 support plan
+# Codex CLI 0.169–0.171 support plan
 
 [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-cli-0-170-support_ja)
 
-## Background
+## Version policy
 
-The Visual Studio extension is adopting the Codex CLI 0.169 features tracked in [#272](https://github.com/kkamegawa/vsextensionforcodex/issues/272). This plan moves the minimum to 0.168.0 and adds the changes needed for 0.170.0. The recommended release is 0.170.0. The 0.169 feature work continues under its existing issues.
+| Role | CLI version |
+| --- | --- |
+| Minimum for local and remote connections | 0.169.0 |
+| Pinned regression releases | 0.169.1 and 0.170.0 |
+| Pinned target and recommended release | 0.171.0 |
 
-[Codex CLI 0.170.0 release](https://github.com/openai/codex/releases/tag/rust-v0.170.0)
+Use 0.169.0 for the minimum-version smoke test. Verify that its generated stable and experimental schemas match 0.169.1. Keep the existing Semantic Versioning precedence and the notice for versions newer than the target.
 
-## Scope and implementation order
+[Parent issue #326](https://github.com/kkamegawa/vsextensionforcodex/issues/326) · [0.169.1 release](https://github.com/openai/codex/releases/tag/rust-v0.169.1) · [0.170.0 release](https://github.com/openai/codex/releases/tag/rust-v0.170.0) · [0.171.0 release](https://github.com/openai/codex/releases/tag/rust-v0.171.0)
 
-### 1. Version policy and protocol
+## Implementation
 
-Raise the minimum CLI to 0.168.0 for local and remote connections. Reject 0.167.x and earlier after initialize and before initialized. Use 0.168 as the baseline and preserve existing 0.169 feature gates. Gate new 0.170 behavior on the applicable contract and negotiated capability.
+### 1. Migrate the version baseline
 
-- Update the version-policy ADR and bilingual design, supported-version metadata, user guidance and CI.
-- Pin the Windows 0.170.0 release artifacts and hashes. Compare generated stable and experimental schemas with 0.168.0 and 0.169.0. Record parsing and Worker contract decisions for affected messages.
-- Exercise the version boundary, prerelease precedence, build metadata and newer-version behavior. Coordinate with [#270](https://github.com/kkamegawa/vsextensionforcodex/issues/270) and [#272](https://github.com/kkamegawa/vsextensionforcodex/issues/272).
+Update the version-policy ADR, bilingual design, contract manifest, build-time schema pin, CI matrix and setup guidance. Remove the 0.167 and 0.168 release pins, schema comparisons, regression fixtures and branches specific to those versions. Fold the 0.169 feature tiers into the baseline. Preserve optional-field handling, capability gates and protocol fallbacks needed by supported versions. At connection initialization, refuse versions below 0.169.0 and tell users to install the recommended 0.171.0 package. Retain old versions as rejection fixtures. Preserve the historical implementation records.
 
-### 2. Assistant answer display
+[#327](https://github.com/kkamegawa/vsextensionforcodex/issues/327) · [Previous contract phase #270](https://github.com/kkamegawa/vsextensionforcodex/issues/270)
 
-Adopt the version 1 answer display contract on 0.170 and record the change from the 0.169 design. Apply show with supported annotations, hide with the typed replacement, and block with a safe message for the supplied reason. Treat moderation marked true with absent, invalid or unsupported display instructions as suppressed. Keep ordinary answers without moderation metadata and preserve the 0.168 and 0.169 presentation paths.
+### 2. Extend the four feature groups
 
-For restored history, resume and forks, resolve the presentation before the first render. For live turns, keep streaming and replace or suppress the final display and copy target as soon as the completion carries the decision. Earlier deltas may already have been visible. Diagnostics must avoid copying raw suppressed payloads. Use the existing sanitization, redaction and safe link paths.
+- **Model providers.** Use stable `modelProvider/default/set` with `providerId` on 0.171.0 or later. Use the approved `config/value/write` path on 0.169 and 0.170. Keep `canChangeDefault`, perform one write per explicit action and refresh after success or an unknown outcome without replaying the write. Use the server's `model/list` response for catalog availability, including GPT-6.2 Sol and Astra. [#302](https://github.com/kkamegawa/vsextensionforcodex/issues/302) · [Default provider API](https://github.com/openai/codex/pull/61397) · [Model catalog](https://github.com/openai/codex/pull/62106)
+- **Approvals and diagnostics.** Verify that a late completion from an earlier turn preserves the current approval and that a working-directory update preserves the permission profile. On 0.171, treat `workspaceRoutingReady` as a readiness update only after confirming the same owner. Use the existing invalidation path when the reason is unknown or omitted, or ownership differs. Display `bioPolicy` as a terminal denial without retry on 0.171, and use existing terminal handling on earlier releases. [#303](https://github.com/kkamegawa/vsextensionforcodex/issues/303) · [#305](https://github.com/kkamegawa/vsextensionforcodex/issues/305) · [Late completion](https://github.com/openai/codex/pull/61801) · [Permission profiles](https://github.com/openai/codex/pull/61195) · [Account updates](https://github.com/openai/codex/pull/62145) · [Policy error](https://github.com/openai/codex/pull/62176)
+- **Thread management.** Keep section listing, filtering and synchronization on supported versions. On 0.171 with experimental API enabled, use `thread/search/stream` and its cancellation method. Sanitize partial results, correlate them by request and connection, ignore stale batches and replace provisional rows with the final page. On 0.169 and 0.170 with experimental API enabled, use one-shot search. Use the title filter without experimental API. On 0.171 handle expanded experimental read-state broadcasts for the current owner's known rows and refresh after reconnect. [#304](https://github.com/kkamegawa/vsextensionforcodex/issues/304) · [Streaming search](https://github.com/openai/codex/pull/62132) · [Read-state broadcasts](https://github.com/openai/codex/pull/61852)
 
-Cover show/hide/block, unsupported version or mode, absent metadata, streamed completion, restored history, resume, fork, copy and diagnostics.
+The original Phase 4 acceptance still covers the four 0.169 feature groups. The later compatibility matrix covers the new behavior on the applicable versions. [#272](https://github.com/kkamegawa/vsextensionforcodex/issues/272)
 
-[Upstream change #60904](https://github.com/openai/codex/pull/60904)
+### 3. Apply assistant answer display decisions
 
-### 3. MCP server identity
+On 0.170 and later, buffer each assistant message body until the item completes and the display decision can be applied. Show progress during that interval. Apply `show`, `hide` or `block` before exposing content through display, copy or diagnostics. Suppress explicitly moderated content with missing, invalid or unsupported instructions. Show ordinary completed messages without moderation metadata. On interruption or disconnect discard pending text and use authoritative history. Apply the same decision before initial render for history, resume and fork. The 0.169 path retains its streaming behavior.
 
-Preserve the identity of same-named MCP servers when experimental multi_environment_mcp is active. Map the 0.170 public app-server fields for listing, resources and approvals before changing Worker or UI contracts. Preserve the server-provided identity through each supported operation. When distinct candidates exist and the target cannot be resolved, disable only the ambiguous action. Keep existing single-environment behavior and the diagnostics tracked in [#305](https://github.com/kkamegawa/vsextensionforcodex/issues/305).
+[#328](https://github.com/kkamegawa/vsextensionforcodex/issues/328) · [Versioned answer display](https://github.com/openai/codex/pull/60904)
 
-Test distinct targets with identical names where the contract exposes identities, rejection of ambiguous actions and the default single-environment path.
+### 4. Preserve MCP registration scope
 
-[Upstream change #60905](https://github.com/openai/codex/pull/60905)
+Use the 0.171 public MCP contract to retain thread context, server name and registration `environmentId` through status, resources, tool calls, OAuth and approvals. A null environment identifies a thread-wide registration. A scoped status filter requires both `threadId` and `serverName`. Use selectors only on supported operations and suppress ambiguous actions. Keep the ordinary single-environment path and verify that same-named servers cannot receive each other's operations.
 
-### 4. Enterprise MCP and OTLP
+[#329](https://github.com/kkamegawa/vsextensionforcodex/issues/329) · [Multi-environment MCP](https://github.com/openai/codex/pull/60905) · [Registration scope](https://github.com/openai/codex/pull/61257)
 
-Support Enterprise-managed MCP sign-in through the status, action and error fields exposed by the public app-server contract. Bind account and sign-in state to the corresponding server and respect managed policy. Sanitize displayed messages and redact logs.
+### 5. Support Enterprise MCP and OTLP
 
-Document otel.headers_helper and otel.headers_helper_refresh_interval_ms for explicitly configured OTLP HTTP exporters. The CLI owns helper execution and credential refresh. Managed-requirement exporters are outside the helper's scope. Keep credentials and header values out of the UI and logs.
+Use the public sign-in, status and policy surfaces. The CLI owns authentication, token exchange and helper execution. Recommend 0.171 for an IdP that issues no refresh token. In 0.170, user-configured OTLP HTTP helpers apply to eligible user-configured exporters. In 0.171, system and MDM requirements can configure an absolute helper executable and an OTLP HTTP exporter in the same policy layer. Exclude cloud requirements. Keep credentials and header values out of the UI and log. Enterprise environment acceptance is waived. Record the limitation and apply ordinary build and regression checks.
 
-Enterprise-specific verification is waived. Record “Implemented, unverified in an Enterprise environment” in the implementation issue and release notes. The ordinary build and regression checks apply.
+[#330](https://github.com/kkamegawa/vsextensionforcodex/issues/330) · [Enterprise MCP sign-in](https://github.com/openai/codex/pull/62129) · [User-configured OTLP helper](https://github.com/openai/codex/pull/61028) · [Managed OTLP requirements](https://github.com/openai/codex/pull/62110)
 
-[Enterprise MCP changes in #60905](https://github.com/openai/codex/pull/60905) · [OTLP changes in #61028](https://github.com/openai/codex/pull/61028)
+## Verification
 
-### 5. Acceptance
+Land the version baseline first. Run stable and experimental schema generation, method and delta validation, and real CLI smoke tests for each pin and the minimum. Verify local and remote gates and reject real CLI 0.168.0 before `initialized`. Check prerelease ordering, build metadata and versions above the target. Exercise ordinary feature regressions across the applicable releases, use Fake app-server for response and routing edge cases, and capture Light and Dark theme screenshots in Visual Studio 2026 for UI changes. Require a warning-free Release build and passing Core and UI suites. [#331](https://github.com/kkamegawa/vsextensionforcodex/issues/331)
 
-Run contract and smoke checks with CLI 0.168.0, 0.169.0 and 0.170.0. Verify that a real 0.167.2 is rejected and exercise local and remote version gates, prerelease precedence, build metadata and newer versions.
-
-Use Fake app-server for answer presentation and same-name MCP routing. Exercise MCP OAuth cancellation and retry, reconnect transcript consistency, and whitespace in thread search. Verify UI changes in Visual Studio 2026 with Light and Dark theme screenshots. Require a warning-free Release build and passing Core and UI tests. Record results in the implementation tracking documents. Enterprise-specific verification is waived.
-
-## Upstream changes
-
-The compatibility audit records the experimental biometricType response field. WebRTC call setup belongs to the TUI. Cloud connections, realtime audio UI and Windows biometric authentication are outside this plan. The CLI supplies the oversized WebSocket request fallback and Windows file replacement fixes.
-
-[Biometric response #60948](https://github.com/openai/codex/pull/60948) · [WebRTC #61172](https://github.com/openai/codex/pull/61172)
-
-## Tracking
-
-- [#326 Support Codex CLI 0.168–0.170 in Visual Studio](https://github.com/kkamegawa/vsextensionforcodex/issues/326)
-- [#327 Raise the minimum CLI to 0.168.0 and target 0.170.0](https://github.com/kkamegawa/vsextensionforcodex/issues/327)
-- [#328 Honor versioned assistant answer display instructions](https://github.com/kkamegawa/vsextensionforcodex/issues/328)
-- [#329 Preserve MCP server identity across environments](https://github.com/kkamegawa/vsextensionforcodex/issues/329)
-- [#330 Support enterprise MCP sign-in and OTLP configuration guidance](https://github.com/kkamegawa/vsextensionforcodex/issues/330)
-- [#331 Verify the 0.168–0.170 compatibility matrix](https://github.com/kkamegawa/vsextensionforcodex/issues/331)
+TUI workspaces, previews, composer Undo/Redo, custom status lines, device pairing and noninteractive remote `exec` remain CLI features. [0.171 release notes](https://github.com/openai/codex/releases/tag/rust-v0.171.0)
