@@ -84,7 +84,7 @@ custom skills 計画には、2026-08-06 に stacked PR 8 件の採用済みレ�
 | [会話ターン終了後のCodex残量更新](https://github.com/kkamegawa/vsextensionforcodex/wiki/refresh-usage-after-turn_ja) | 2026-08-12 | [Issue #143](https://github.com/kkamegawa/vsextensionforcodex/issues/143) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/refresh-usage-after-turn) |
 | [トランスクリプトの最新出力への自動追従](https://github.com/kkamegawa/vsextensionforcodex/wiki/transcript-auto-follow_ja) | 2026-10-13 | [#205](https://github.com/kkamegawa/vsextensionforcodex/issues/205)<br>[#206](https://github.com/kkamegawa/vsextensionforcodex/issues/206)<br>[#207](https://github.com/kkamegawa/vsextensionforcodex/issues/207)<br>[#208](https://github.com/kkamegawa/vsextensionforcodex/issues/208) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/transcript-auto-follow) |
 | [Windows Sandbox パネルをトランスクリプトとともにスクロールする](https://github.com/kkamegawa/vsextensionforcodex/wiki/windows-sandbox-panel-scroll_ja) | 2026-11-25 | 関連: [Issue #200](https://github.com/kkamegawa/vsextensionforcodex/issues/200)（完了） | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/windows-sandbox-panel-scroll) |
-| [会話履歴パネルと初期状態へのリセット](https://github.com/kkamegawa/vsextensionforcodex/wiki/thread-history-panel_ja) | 2026-11-29 | [Issue #304](https://github.com/kkamegawa/vsextensionforcodex/issues/304) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/thread-history-panel) |
+| [会話履歴パネルと初期状態へのリセット](https://github.com/kkamegawa/vsextensionforcodex/wiki/thread-history-panel_ja) | 2026-11-30 | [Issue #304](https://github.com/kkamegawa/vsextensionforcodex/issues/304) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/thread-history-panel) |
 
 ## プロジェクトScaffold
 
