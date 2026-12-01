@@ -44,6 +44,7 @@
 | [Codex カスタムスキル対応](https://github.com/kkamegawa/vsextensionforcodex/wiki/skills-support_ja) | 2026-08-11 | [Issue #119](https://github.com/kkamegawa/vsextensionforcodex/issues/119) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/skills-support) |
 | [統合 Slash メニューとスキル呼び出し](https://github.com/kkamegawa/vsextensionforcodex/wiki/unified-slash-menu-skill-invocation_ja) | 2026-08-11 | [Issue #140](https://github.com/kkamegawa/vsextensionforcodex/issues/140) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/unified-slash-menu-skill-invocation) |
 | [実行中 Goal の停止](https://github.com/kkamegawa/vsextensionforcodex/wiki/goal-stop_ja) | 2026-10-11 | [Issue #174](https://github.com/kkamegawa/vsextensionforcodex/issues/174) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/goal-stop) |
+| [新しい会話では config.toml の provider を既定として使う](https://github.com/kkamegawa/vsextensionforcodex/wiki/config-default-provider_ja) | 2026-12-01 | [Issue #350](https://github.com/kkamegawa/vsextensionforcodex/issues/350) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/config-default-provider) |
 
 ### custom skills の修正作業
 

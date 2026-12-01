@@ -44,6 +44,7 @@ a `_ja` suffix marks the Japanese translation of a page.
 | [Codex Custom Skills Support](https://github.com/kkamegawa/vsextensionforcodex/wiki/skills-support) | 2026-08-11 | [Issue #119](https://github.com/kkamegawa/vsextensionforcodex/issues/119) | [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/skills-support_ja) |
 | [Unified Slash Menu Skill Invocation](https://github.com/kkamegawa/vsextensionforcodex/wiki/unified-slash-menu-skill-invocation) | 2026-08-11 | [Issue #140](https://github.com/kkamegawa/vsextensionforcodex/issues/140) | [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/unified-slash-menu-skill-invocation_ja) |
 | [Stop Active Goals](https://github.com/kkamegawa/vsextensionforcodex/wiki/goal-stop) | 2026-10-11 | [Issue #174](https://github.com/kkamegawa/vsextensionforcodex/issues/174) | [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/goal-stop_ja) |
+| [Use config.toml Provider as the Default for New Conversations](https://github.com/kkamegawa/vsextensionforcodex/wiki/config-default-provider) | 2026-12-01 | [Issue #350](https://github.com/kkamegawa/vsextensionforcodex/issues/350) | [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/config-default-provider_ja) |
 
 ### Active custom-skills remediation
 
