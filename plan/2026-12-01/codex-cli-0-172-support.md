@@ -1,10 +1,10 @@
-# Codex CLI 0.172.0 Support Plan
+# Codex CLI 0.173.0 Support Plan
 
 [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-cli-0-172-support_ja)
 
 ## Summary
 
-Update the extension’s app-server contract from 0.171.0 to 0.172.0, set 0.170.0 as the minimum, and adopt the release changes that improve Visual Studio conversation navigation, slash-command entry, and provider-error visibility. Treat provider defaults, Bedrock credentials, and MCP approval policy as app-server-owned state. [Official 0.172.0 release](https://github.com/openai/codex/releases/tag/rust-v0.172.0)
+Set 0.173.0 as the recommended, distributed, and app-server contract target. Set 0.171.0 as the supported minimum and allow stable 0.170.x to connect under its existing feature gates. Adopt the approved Visual Studio improvements to conversation navigation, slash-command entry, and provider-error visibility. Treat provider defaults, Bedrock credentials, and MCP approval policy as app-server-owned state. [official 0.173.0 release](https://github.com/openai/codex/releases/tag/rust-v0.173.0)
 
 ## Tracking
 
@@ -20,13 +20,13 @@ Update the extension’s app-server contract from 0.171.0 to 0.172.0, set 0.170.
 
 ## Background
 
-The extension targets app-server 0.171.0 while 0.172.0 is the current stable release. The 0.172 release improves streamed provider-error reporting, links to saved and nested conversations, slash-command argument completion, remote working-directory preservation, Bedrock provider selection by app-server clients, and optional MCP startup. The extension already has thread history, slash-command suggestions, owner-scoped provider selection, and explicit local-to-server path mapping. The plan closes gaps in those existing workflows while avoiding duplicate ownership of CLI configuration and credentials.
+The extension targets app-server 0.171.0 and the recommended target for this plan is 0.173.0. The 0.172 release improves streamed provider-error reporting, links to saved and nested conversations, slash-command argument completion, remote working-directory preservation, Bedrock provider selection by app-server clients, and optional MCP startup. The extension already has thread history, slash-command suggestions, owner-scoped provider selection, and explicit local-to-server path mapping. The plan closes gaps in those existing workflows while avoiding duplicate ownership of CLI configuration and credentials. The 0.173.0 contract review covers changes that affect these workflows, including MCP connection sharing, approval-policy refresh, and remote request replay. [0.172.0 feature release](https://github.com/openai/codex/releases/tag/rust-v0.172.0)
 
 ## Design
 
 | Area | Extension behavior |
 |---|---|
-| Version contract | Set target to 0.172.0 and minimum to 0.170.0 for local and remote app-servers. Generate and record stable and experimental schemas and used-method tables from official Windows x64 CLI packages. Keep 0.170.0 and 0.171.0 as regression versions. After `initialize`, reject 0.169.0 and 0.169.1 before sending `initialized`; reject 0.170.0-alpha.1 at the minimum-version boundary and accept 0.170.0 with build metadata. Retain 0.168.0 as an earlier negative fixture. Gate version-dependent features on the connected app-server and negotiated `experimentalApi`. |
+| Version contract | Target 0.173.0 for local and remote app-servers, with 0.171.0 as the supported minimum and 0.171.0 and 0.172.0 as regression versions. Generate stable and experimental schemas and used-method tables from official Windows x64 releases. Admit stable 0.170.x under its existing feature gates and test 0.170.0 separately. Reject an affected 0.170.x peer only if an incompatibility in a required operation is demonstrated. Reject 0.169.x and earlier and 0.170.0-alpha.1 after `initialize` and before `initialized`. Build metadata does not change eligibility. Gate version-dependent features on the connected peer and negotiated `experimentalApi`. |
 | Provider errors and limits | Surface streamed provider errors promptly and name the reported spend-limit category when available. Keep retry user-directed, do not infer a reset time the server did not provide, and do not log unredacted provider text. |
 | Conversation links | Recognize supported saved-thread links in transcript and search results, route them through existing history selection, and provide a safe unavailable-target state. Preserve ordinary Markdown link handling for unrelated destinations. |
 | Slash arguments | Extend the existing slash suggestion UI so Tab completes supported command arguments as well as command names. Derive candidates from the extension’s typed command definitions and keep unsupported or unavailable arguments non-selectable. |
@@ -35,7 +35,7 @@ The extension targets app-server 0.171.0 while 0.172.0 is the current stable rel
 
 ## Implementation phases
 
-1. Update contract, generated schema baselines, version pins, and distribution metadata for 0.172.0. Preserve the minimum and regression releases. See [#358](https://github.com/kkamegawa/vsextensionforcodex/issues/358).
+1. Update contract, generated schema baselines, version pins, and distribution metadata for 0.173.0. Apply the supported minimum and the 0.170.x compatibility exception. See [#358](https://github.com/kkamegawa/vsextensionforcodex/issues/358).
 2. Add bounded, redacted provider-error and spend-limit presentation with explicit user-directed recovery. See [#359](https://github.com/kkamegawa/vsextensionforcodex/issues/359).
 3. Add transcript and search-result navigation for supported saved-thread links. See [#360](https://github.com/kkamegawa/vsextensionforcodex/issues/360).
 4. Add argument completion to the existing slash menu and keyboard flow. See [#361](https://github.com/kkamegawa/vsextensionforcodex/issues/361).
@@ -44,9 +44,8 @@ The extension targets app-server 0.171.0 while 0.172.0 is the current stable rel
 
 ## Verification
 
-- Generate stable and experimental schemas with CLI 0.172.0, validate the contract manifest and used-method tables, and compare the minimum and regression schema surfaces.
-- Verify real app-server initialization at 0.170.0, 0.171.0, and 0.172.0. After initialization, confirm 0.169.0 and 0.169.1 are rejected before `initialized`, 0.170.0-alpha.1 is rejected, and 0.170.0 with build metadata is accepted. Retain 0.168.0 as an earlier negative fixture. Exercise local and remote gates and the newer-version notice.
+- Generate both schema surfaces with 0.173.0, compare against 0.171.0 and 0.172.0, and validate the manifest and used methods. Smoke-test the 0.170.0 compatibility path.
+- Verify real initialization on 0.171.0, 0.172.0 and 0.173.0. Test 0.170.0 and 0.170.0+build under the compatibility exception and 0.171.0+build at the support boundary. Reject 0.170.0-alpha.1, 0.169.1, 0.169.0 and 0.168.0 before `initialized`. Exercise local and remote gates and the newer-version notice. Use 0.173.0 for Visual Studio 2026 acceptance.
 - Use fake-server coverage for provider errors, spend-limit presentation, saved-thread link navigation, slash argument completion, `thread/sample.model`, and scoped `realtime/sessionInputSaved` handling. Confirm late or mismatched events cannot update another owner’s UI.
 - Record real remote cross-OS path and Bedrock-provider evidence separately from fake-server coverage. Exercise optional MCP startup and server-owned connected-app approval behavior without claiming unsupported environments were validated.
 - Review changed UI in Visual Studio 2026 Light and Dark themes and confirm keyboard and accessibility behavior for thread links and slash completion.
-
