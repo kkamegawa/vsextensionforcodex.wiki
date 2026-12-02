@@ -39,7 +39,7 @@
 2. 上限を設けて秘匿情報を除去したプロバイダーエラー・利用上限表示と、ユーザーが判断する復旧操作を追加する。[#359](https://github.com/kkamegawa/vsextensionforcodex/issues/359)
 3. トランスクリプトと検索結果から対応する保存済みスレッドリンクを開けるようにする。[#360](https://github.com/kkamegawa/vsextensionforcodex/issues/360)
 4. 既存のスラッシュメニューとキーボード操作に引数補完を追加する。[#361](https://github.com/kkamegawa/vsextensionforcodex/issues/361)
-5. OS 間のリモートパスと Bedrock の有効プロバイダー動作を検証する。任意 MCP の起動と接続済みアプリの承認ポリシーはサーバー所有とする。[#362](https://github.com/kkamegawa/vsextensionforcodex/issues/362)
+5. OS 間のリモートパスを検証する。Bedrock は CLI で設定済みの有効プロバイダーと既定モデルへの対応を実装する。任意 MCP の起動と接続済みアプリの承認ポリシーはサーバー所有とする。[#362](https://github.com/kkamegawa/vsextensionforcodex/issues/362)
 6. Fake と実 CLI を使った統合受け入れ確認を実施し、根拠を分けて記録する。UI 変更は Visual Studio のライト・ダークテーマで確認する。[#363](https://github.com/kkamegawa/vsextensionforcodex/issues/363)
 
 ## 検証
@@ -47,5 +47,5 @@
 - CLI 0.173.0 で両方のスキーマを生成し、0.171.0・0.172.0 との差分と契約 manifest、利用メソッドを検証する。0.170.0 の互換接続もスモークテストする。
 - 0.171.0、0.172.0、0.173.0 の実 app-server 初期化を確認する。互換接続として 0.170.0 と 0.170.0+build、サポート境界として 0.171.0+build を検証する。0.170.0-alpha.1、0.169.1、0.169.0、0.168.0 は `initialized` の送信前に拒否されることを確認する。ローカル・リモート判定と新版通知も確認する。Visual Studio 2026 の受入確認は 0.173.0 で行う。
 - Fake server でプロバイダーエラー、利用上限表示、保存済みスレッドリンク、スラッシュ引数補完、`thread/sample.model`、スコープ付き `realtime/sessionInputSaved` を確認する。遅延イベントや所有者不一致が別の所有者の UI を変更しないことも確認する。
-- 実リモート接続での OS 間パスと Bedrock プロバイダーの根拠を Fake server の確認と分けて記録する。任意 MCP の起動と接続済みアプリのサーバー所有承認を確認し、未検証環境を検証済みとして扱わない。
+- 実リモート接続での OS 間パスの検証結果を Fake server の確認と分けて記録する。Bedrock は環境がないため動作を未検証と記録し、実装完了を受入条件とする。任意 MCP の起動と接続済みアプリのサーバー所有承認を確認し、未検証環境を検証済みとして扱わない。
 - Visual Studio 2026 のライト・ダークテーマで変更 UI を確認し、会話リンクとスラッシュ補完のキーボードおよびアクセシビリティ動作を確認する。

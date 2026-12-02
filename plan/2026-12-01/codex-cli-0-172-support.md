@@ -39,7 +39,7 @@ The extension targets app-server 0.171.0 and the recommended target for this pla
 2. Add bounded, redacted provider-error and spend-limit presentation with explicit user-directed recovery. See [#359](https://github.com/kkamegawa/vsextensionforcodex/issues/359).
 3. Add transcript and search-result navigation for supported saved-thread links. See [#360](https://github.com/kkamegawa/vsextensionforcodex/issues/360).
 4. Add argument completion to the existing slash menu and keyboard flow. See [#361](https://github.com/kkamegawa/vsextensionforcodex/issues/361).
-5. Validate cross-OS remote paths and Bedrock effective-provider behavior. Keep optional MCP startup and connected-app approval policy server-owned. See [#362](https://github.com/kkamegawa/vsextensionforcodex/issues/362).
+5. Validate cross-OS remote paths and implement support for the configured Bedrock provider and default model. Keep optional MCP startup and connected-app approval policy server-owned. See [#362](https://github.com/kkamegawa/vsextensionforcodex/issues/362).
 6. Run integrated fake and real CLI acceptance, record evidence separately, and verify Visual Studio Light and Dark themes for changed UI. See [#363](https://github.com/kkamegawa/vsextensionforcodex/issues/363).
 
 ## Verification
@@ -47,5 +47,5 @@ The extension targets app-server 0.171.0 and the recommended target for this pla
 - Generate both schema surfaces with 0.173.0, compare against 0.171.0 and 0.172.0, and validate the manifest and used methods. Smoke-test the 0.170.0 compatibility path.
 - Verify real initialization on 0.171.0, 0.172.0 and 0.173.0. Test 0.170.0 and 0.170.0+build under the compatibility exception and 0.171.0+build at the support boundary. Reject 0.170.0-alpha.1, 0.169.1, 0.169.0 and 0.168.0 before `initialized`. Exercise local and remote gates and the newer-version notice. Use 0.173.0 for Visual Studio 2026 acceptance.
 - Use fake-server coverage for provider errors, spend-limit presentation, saved-thread link navigation, slash argument completion, `thread/sample.model`, and scoped `realtime/sessionInputSaved` handling. Confirm late or mismatched events cannot update another owner’s UI.
-- Record real remote cross-OS path and Bedrock-provider evidence separately from fake-server coverage. Exercise optional MCP startup and server-owned connected-app approval behavior without claiming unsupported environments were validated.
+- Record real cross-OS remote path evidence separately from fake-server coverage. Record Bedrock as implemented with runtime behavior unverified because the environment is unavailable. Implementation satisfies the Bedrock acceptance criterion. Exercise optional MCP startup and server-owned connected-app approval behavior without claiming unsupported environments were validated.
 - Review changed UI in Visual Studio 2026 Light and Dark themes and confirm keyboard and accessibility behavior for thread links and slash completion.
