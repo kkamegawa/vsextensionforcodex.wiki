@@ -35,6 +35,7 @@
 | [Codex CLI 0.175.0 対応計画](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-cli-0-175-support_ja) | 2026-12-12 | [#384](https://github.com/kkamegawa/vsextensionforcodex/issues/384)<br>[#385](https://github.com/kkamegawa/vsextensionforcodex/issues/385)<br>[#386](https://github.com/kkamegawa/vsextensionforcodex/issues/386)<br>[#387](https://github.com/kkamegawa/vsextensionforcodex/issues/387)<br>[#388](https://github.com/kkamegawa/vsextensionforcodex/issues/388)<br>[#389](https://github.com/kkamegawa/vsextensionforcodex/issues/389) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-cli-0-175-support) |
 | [CODEX_VS_DIAGNOSTICS イベント収集とフィルター](https://github.com/kkamegawa/vsextensionforcodex/wiki/vs-event-diagnostics_ja) | 2026-12-05 | [Issue #379](https://github.com/kkamegawa/vsextensionforcodex/issues/379) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/vs-event-diagnostics) |
 | [MCP認証診断とCodex設定由来の環境変数](https://github.com/kkamegawa/vsextensionforcodex/wiki/mcp-authentication-diagnostics_ja) | 2026-12-07 | [Issue #381](https://github.com/kkamegawa/vsextensionforcodex/issues/381) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/mcp-authentication-diagnostics) |
+| [Codex CLI 0.179.0 対応計画](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-cli-0-179-support_ja) | 2026-12-19 | [#399](https://github.com/kkamegawa/vsextensionforcodex/issues/399) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-cli-0-179-support) |
 
 ## スラッシュコマンド・コンポーザー
 
