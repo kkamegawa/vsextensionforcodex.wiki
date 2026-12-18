@@ -27,7 +27,7 @@ The Visual Studio extension uses the connected app-server for permissions and au
 | --- | --- |
 | Formal minimum | Keep 0.171.0, the existing stable 0.170.x exception and prerelease rules |
 | Contract and schemas | Move from 0.175.0 to 0.179.0. Maintain the target independently of the recommended version |
-| Recommendation and CI maximum | Move from 0.177.3 to 0.179.0. Evaluate compatibility only at 0.171.0 and 0.179.0 |
+| CI and recommendation | #401 raises the CI maximum to 0.179.0. Evaluate only 0.171.0 and 0.179.0. Intermediate versions remain unevaluated. Keep recommending 0.177.3 until #406 verifies required evidence and publishes 0.179.0 guidance. |
 | Runtime capabilities | Use the connected peer’s initialization result, negotiated capabilities and actual responses. A local installation cannot establish a remote peer’s version |
 
 Use `app-server-contract.json` to align version checks, schema generation and verification, official Windows x64 and Arm64 package and executable SHA-256 pins, CI, release settings and setup guidance. Keep older feature gates and recognize 0.179.0 as a known target. Do not enable new experimental APIs.
@@ -45,16 +45,17 @@ Group command history by `itemId`. Route each answer by the existing pair of con
 | Blocked by policy | Honor IApprovalPolicyEngine before looking up a grant |
 | Ordinary command with absent or null approvalId | Preserve the existing checks for grant scope, additional permissions and offered decisions |
 | Ordinary command with non-null approvalId | Require a separate decision even when the first request was never observed. Do not reuse a grant or create a persistent one |
-| writeStdin, humanCommand or unknown kind | Preserve existing per-kind restrictions. Keep stdin and command grants separate |
+| writeStdin with any valid or absent ID | Preserve stdin-only session reuse subject to existing checks, including for distinct callback IDs. Never share command grants. |
+| humanCommand or unknown kind with any ID | Never reuse or store grants. Keep existing restrictions. |
 | Invalid identifier type or no safe choice | Treat as an invalid request and never auto-approve |
 
-Ordinary commands include the legacy form with omitted kind. Centralize the decision used during automatic approval, choice construction and grant creation. For individual prompts, intersect the server choices with one-time approval, decline and cancel. Exclude policy amendments. Never synthesize an unoffered decision. When choices are omitted, restrict the existing protocol defaults.
+Validate first. Reject non-string, empty or whitespace IDs except null or omission. Classify kind before callback ID. Ordinary means command, null or omitted kind. Use one classifier for request creation, grant lookup, choices and storage. Recheck the original pending parameters on reply. For ordinary commands with a distinct ID, including subcommands, reject acceptForSession even if forged, never create grants of any scope, and allow only offered one-time approval, decline or cancel. Restrict protocol defaults identically when choices are absent.
 
 ### Approval UI and completion
 
-- Add an individual confirmation indicator to the approval card. A sandbox retry shares the command item with its first attempt, but subcommands can also carry distinct IDs. When the reason is ambiguous, show “Additional approval required. This command may run outside the sandbox.” Include the redacted command and reason.
+- Use interactionId alone as the Remote UI card key. Group by command for display only. Keep each callback independently actionable with its own five-minute deadline. Show “Additional approval required” and the redacted command and reason. Only describe escalation as confirmed when explicitly identified by the protocol.
 - Resolve each card once. A late reply, timeout or action after disconnection cannot resolve another card. Keep the existing five-minute timeout. Finalize the history item on the server completion event. Never reconstruct suppressed output after denial.
-- Apply the same rule to individual requests received from older peers. Earlier CLIs may not request fresh approval themselves.
+- Apply the same rule to individual requests received from older peers. Earlier CLIs may not request fresh approval themselves. Document this limitation in #406.
 
 ## 3. Recovery and permissions
 
@@ -65,7 +66,7 @@ Ordinary commands include the legacy form with omitted kind. Centralize the deci
 | Switch, resume or fork a thread | Apply the server-confirmed workspace roots, permissions and approval policy to the matching thread only |
 | Disconnect during a permission change | Reconcile history and effective permissions on reconnect. Hold queued input when the change is unconfirmed or inconsistent and show the effective permissions for user review. Never replay a message of uncertain delivery |
 
-Match MCP registrations by connection generation, environment, thread and server identity. Leave retry of HTTP 408, 429, 500, 502, 503 and 504 to the CLI. Add no retry timer. Status checks and completion leave lazy servers idle. The CLI owns Windows network filters and OAuth listener ports. The extension adds no exceptions.
+Match MCP registrations by connection generation, environment, thread and server identity. Leave retry of HTTP 408, 429, 500, 502, 503 and 504 to the CLI. Add no retry timer. Status checks and completion leave lazy servers idle. The CLI owns Windows network filters and OAuth listener ports. The extension adds no exceptions. For each generation and registration, advance a local revision on query dispatch and notification receipt. Apply only the latest revision on a serialized consumer. Discard stale owners and reconcile ambiguous event order by a fresh status read.
 
 ## 4. MCP login completion
 
@@ -77,18 +78,18 @@ Match MCP registrations by connection generation, environment, thread and server
 
 Extend the slash parser and argument completion. Disambiguate registrations by environment and thread. Direct ambiguous input to MCP details. Show sanitized names and only the environment information needed to distinguish entries. Keep registration identity separate from display text. Quote names containing spaces and escape quotes and backslashes for round trips. Offer the details UI for names that cannot be inserted safely after redaction.
 
-During an active turn allow only `/mcp` status. Reject login with guidance without queuing it. The Worker checks turn state and atomically rejects duplicate login for the same registration, preserving the existing operation.
+Classify status and login separately in parsing, completion and queue admission. During turns suppress login suggestions and reject login before queuing. Serialize the Worker turn check and reservation with turn start. Keep network waits outside the lock. Reject duplicates only while a reservation is live. Release it and revoke its link on completion, failure, explicit dismissal, disconnect, owner change or ten minutes from reservation. Permit retry immediately after release. Match by owner, registration and operation ID. Never attribute an ambiguous late event to a replacement. Refresh status instead.
 
 Accepting a suggestion replaces only the active argument. Tab completion and paste must never execute the command. Restore normal Tab traversal when the list closes. Discard lookups after a draft, owner, environment or thread change or dismissal. Preserve the draft on invalid arguments, disconnect, duplicate login or no candidates. Never send these inputs as prompts or queue them. Preserve explicit opening and validation of the authorization link.
 
 ## 5. Managed workspace announcements
 
-Share the existing `configRequirements/read` result after normal connection initialization and on configuration reload. Fetch independently of the diagnostics view and coalesce concurrent reads. Use the current ten-second timeout and keep announcement processing off the connection readiness path. Advance a read generation on connection readiness and successful configuration reload. Coalesce changes during a read into one follow-up. Apply only the latest generation for the same owner. Timeouts and failures leave readiness unchanged. Exclude preflight OAuth processes from publication.
+Share the existing `configRequirements/read` result after normal connection initialization and on configuration reload. Fetch independently of the diagnostics view and coalesce concurrent reads. Use the current ten-second timeout and keep announcement processing off the connection readiness path. Advance a read generation on connection readiness and successful configuration reload. Coalesce changes during a read into one follow-up. Apply only the latest generation for the same owner. Timeouts and failures leave readiness unchanged. Exclude preflight OAuth processes from publication. Also invalidate the read generation on sign-in, sign-out, account or workspace changes. Clear the previous view immediately and fetch again when the new owner is ready.
 
-- Consume `requirements.workspaceAnnouncements` in array order. Missing, null or empty in a successful response clears the list. Ignore entries with invalid required id or message and keep the first valid occurrence of an ID. Limit the body to 500 Unicode characters and optional title and buttonLabel to 100 each. Supply a localized heading and “Dismiss” for invalid optional fields. Announcement errors must not affect managed policy evaluation.
+- Preserve requirements.workspaceAnnouncements order. Missing, null or empty clears the list. Require nonblank ID and message. Count Unicode scalar values and reject malformed Unicode. Skip messages over 500 scalars without truncation. Keep the first valid instance per ID. Use a localized heading for missing, blank, invalid or over-100-scalar titles. Ignore buttonLabel and always use the localized Dismiss action. Notice errors cannot change managed policy.
 - Show one notice between connection status and conversation history. Include a count when multiple notices remain and advance on dismissal. Wrap text and keep the controls reachable at narrow widths. Render inert text, disable link activation and restrict the button to local dismissal. Preserve composer focus.
 - Store only hashes derived from endpoint, account, workspace, announcement ID and displayed content in the existing local settings area. Changed content under the same ID reappears. Keep dismissal in memory for the current connection when stable identity or storage is unavailable. Retain the last same-owner snapshot on read failure and never carry it to another owner.
-- Pass a validated list and ownership context from the Worker. Include all bound properties and commands in Remote UI serialization. A delayed dismiss command cannot hide a replacement notice.
+- Pass a validated list and ownership context from the Worker. Include all bound properties and commands in Remote UI serialization. A delayed dismiss command cannot hide a replacement notice. Serialize an opaque dismissal token bound to owner, ID, displayed content hash and read generation. The Worker compares it with the current notice before writing dismissal state.
 
 ## 6. Monthly spending and Persistent mode investigation
 
@@ -112,6 +113,7 @@ For both endpoints, record methods, fields, stable or experimental designation, 
 | Recovery | Exercise transient failure, 401, reauthentication, duplicate names, stale events, lazy startup, switch, resume, fork and permission uncertainty. Verify isolation and no duplicate sends |
 | Completion | Exercise quoting, spaces, duplicate names, no candidates, draft changes, owner changes, Esc, Tab and multiline paste. Verify no unintended send or login |
 | Announcements | Cover absent and invalid values, multiple notices, edits, storage failure, restart, account changes, stale dismissal, sanitization and serialization. Exclude notice text and credentials from logs |
+| Additional regressions | Test legacy retries without IDs, malformed IDs, simultaneous subcommands, forged session grants and later ordinary requests. Race queries, turn start, login expiry and dismissal. Test IPv4, IPv6 and explicit-port OAuth fixtures, serialized cards, candidates and held input, stale actions, spoofed labels, supplementary and combining characters at 500/501 and 100/101. Compare bilingual headings, tables and terms. |
 
 ### Manual acceptance
 
