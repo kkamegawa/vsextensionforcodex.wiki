@@ -73,9 +73,11 @@ Match MCP registrations by connection generation, environment, thread and server
 
 ### MCP inventory startup
 
-The Azure MCP startup test exceeded the inventory's 30-second deadline. User-requested inventory now has a five-minute total deadline, including pagination and each RPC's remaining budget. Keep targeted authentication checks at 30 seconds. On deadline, show validated pages and current-owner startup observations as incomplete, with an explicit timeout even when no entries are known. Apply latest-revision and owner checks to partial observations, marking uncertain order as unconfirmed. Cancel outstanding inventory RPCs at the deadline and discard late responses. Cancellation or an owner change also discards authentication checks. An authentication timeout leaves eligibility unconfirmed. Partial results cannot establish login eligibility or remove registrations. Inventory sends no start request and waits only for servers already starting for other reasons. Preserve cancellation, connection ownership and cursor limits.
+The Azure MCP startup test exceeded the inventory's 30-second deadline. Only /mcp display uses a five-minute total deadline and permits incomplete results. Login candidates, authentication and internal status reads retain a strict 30-second deadline. Before each page, check app-server credential readiness with the smaller of 30 seconds and the remaining budget. Recalculate the budget before the RPC.
 
-Implement the Worker contract, UI and regression tests together. Verify delayed responses, partial and empty results, cancellation, owner changes and strict authentication checks. Live Azure and Visual Studio acceptance remain separate manual checks.
+Cancellation and owner changes discard all results. The total deadline takes precedence over readiness timeout when the remaining budget limits the check. A readiness failure or independent timeout discards retrieved pages and reports the error. On inventory timeout, show validated pages and current-owner startup observations as incomplete. Fence observations by revision and combine conflicting duplicates into an unconfirmed entry without inventory details. Partial results cannot establish login eligibility or remove registrations. Inventory sends no start request and does not retry automatically.
+
+Implement the Worker contract, UI and regression tests together. Verify delayed responses, partial and empty results, deadlines, cancellation, owner changes and strict authentication checks. Live Azure and Visual Studio acceptance remain separate manual checks.
 
 ## 4. MCP login completion
 
