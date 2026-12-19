@@ -18,6 +18,8 @@
 | 4 | MCP ログイン | `codex/403-0179-login` | `codex/402-0179-recovery` | [#403](https://github.com/kkamegawa/vsextensionforcodex/issues/403) | [#402](https://github.com/kkamegawa/vsextensionforcodex/issues/402) |
 | 5 | 管理通知 | `codex/404-0179-notices` | `codex/403-0179-login` | [#404](https://github.com/kkamegawa/vsextensionforcodex/issues/404) | [#403](https://github.com/kkamegawa/vsextensionforcodex/issues/403) |
 | 6 | 利用者向け文書 | `codex/406-0179-docs` | `codex/404-0179-notices` | [#406](https://github.com/kkamegawa/vsextensionforcodex/issues/406) | [#404](https://github.com/kkamegawa/vsextensionforcodex/issues/404) |
+| 7 | MCP 一覧設計 | `codex/402-mcp-inventory-design` | `codex/406-0179-docs` | [#402](https://github.com/kkamegawa/vsextensionforcodex/issues/402) | [#406](https://github.com/kkamegawa/vsextensionforcodex/issues/406) |
+| 8 | MCP 一覧実装とテスト | `codex/402-mcp-inventory-timeout` | `codex/402-mcp-inventory-design` | [#402](https://github.com/kkamegawa/vsextensionforcodex/issues/402) | MCP 一覧設計 |
 
 対象は Visual Studio 拡張のローカル接続とリモート接続。CLI が管理する権限と認証の判断を尊重し、拡張での再承認、接続状態の表示、入力補完、管理通知を一貫させる。
 
@@ -68,6 +70,12 @@ Worker が app-server の JSON を検証し、現在の接続と認証の所有�
 | 権限変更中の切断 | 再接続時に履歴と実効権限を再取得する。変更結果が不明または不一致なら送信待ちを保持し、現在の権限を表示して利用者の再確認を求める。配送済みか不明な入力は再送しない |
 
 MCP は登録名だけで照合せず、現在の接続世代、環境、スレッドに属する登録を使う。HTTP 408、429、500、502、503、504 の回復は CLI に任せ、拡張の独自再試行タイマーは追加しない。状態照会や候補表示で遅延起動のサーバーを起動しない。Windows のフィルターや OAuth の待受ポートは CLI が管理し、拡張が例外を追加することはない。 接続世代・登録ごとに照会開始時と通知受信時に連番を進め、単一の処理経路で最新の連番のみ反映する。旧所有者を破棄し、順序不明なら状態を再照会する。 登録ごとの順序不明イベントは同時照会1件にまとめ、30秒間の追加照会は1回までとする。古い結果の破棄では再照会しない。上限後は確定通知または手動更新まで未確認と表示する。
+
+### MCP 一覧の起動待ち
+
+Azure MCP の起動試験では一覧の30秒の期限を超過した。ユーザーが要求した一覧はページ取得と各 RPC の残り時間を含めて最大5分待つ。認証対象の照会は30秒を維持する。期限を超えた場合は検証済みページと現在の所有者の起動状態を未完了として表示し、情報がない場合もタイムアウトを明示する。部分的な観測にも最新リビジョンと所有者を確認し、順序不明は未確認とする。期限時は未完了の一覧 RPC を取り消し、遅着応答を破棄する。キャンセルや所有者変更では認証照会も破棄し、認証タイムアウト時は可否を未確認とする。未完了の結果ではログイン可否を確定せず、登録を削除しない。一覧は起動要求を送らず、別の理由で起動中のサーバーを待つ。キャンセル、接続所有者、カーソルの制限を維持する。
+
+Worker の契約、UI、回帰テストをまとめて実装する。遅延応答、未完了と空の結果、キャンセル、所有者変更、厳格な認証照会を検証する。Azure と Visual Studio の実環境確認は別の手動確認とする。
 
 ## 4. MCP ログイン補完
 

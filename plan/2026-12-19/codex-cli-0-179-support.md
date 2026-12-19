@@ -18,6 +18,8 @@ Each implementation layer includes its tests.
 | 4 | MCP login | `codex/403-0179-login` | `codex/402-0179-recovery` | [#403](https://github.com/kkamegawa/vsextensionforcodex/issues/403) | [#402](https://github.com/kkamegawa/vsextensionforcodex/issues/402) |
 | 5 | Managed notices | `codex/404-0179-notices` | `codex/403-0179-login` | [#404](https://github.com/kkamegawa/vsextensionforcodex/issues/404) | [#403](https://github.com/kkamegawa/vsextensionforcodex/issues/403) |
 | 6 | User documentation | `codex/406-0179-docs` | `codex/404-0179-notices` | [#406](https://github.com/kkamegawa/vsextensionforcodex/issues/406) | [#404](https://github.com/kkamegawa/vsextensionforcodex/issues/404) |
+| 7 | MCP inventory design | `codex/402-mcp-inventory-design` | `codex/406-0179-docs` | [#402](https://github.com/kkamegawa/vsextensionforcodex/issues/402) | [#406](https://github.com/kkamegawa/vsextensionforcodex/issues/406) |
+| 8 | MCP inventory implementation and tests | `codex/402-mcp-inventory-timeout` | `codex/402-mcp-inventory-design` | [#402](https://github.com/kkamegawa/vsextensionforcodex/issues/402) | MCP inventory design |
 
 The Visual Studio extension uses the connected app-server for permissions and authentication in local and remote sessions. The extension owns individual approval prompts, connection status, argument completion and the presentation of managed announcements.
 
@@ -68,6 +70,12 @@ For a routable request with an invalid callback ID or a forged decision on a liv
 | Disconnect during a permission change | Reconcile history and effective permissions on reconnect. Hold queued input when the change is unconfirmed or inconsistent and show the effective permissions for user review. Never replay a message of uncertain delivery |
 
 Match MCP registrations by connection generation, environment, thread and server identity. Leave retry of HTTP 408, 429, 500, 502, 503 and 504 to the CLI. Add no retry timer. Status checks and completion leave lazy servers idle. The CLI owns Windows network filters and OAuth listener ports. The extension adds no exceptions. For each generation and registration, advance a local revision on query dispatch and notification receipt. Apply only the latest revision on a serialized consumer. Discard stale owners and reconcile ambiguous event order by a fresh status read. Coalesce ambiguous events per registration into one in-flight read and at most one follow-up per 30 seconds. A stale result never triggers another read. After the limit, indicate uncertainty until a definitive event or manual refresh.
+
+### MCP inventory startup
+
+The Azure MCP startup test exceeded the inventory's 30-second deadline. User-requested inventory now has a five-minute total deadline, including pagination and each RPC's remaining budget. Keep targeted authentication checks at 30 seconds. On deadline, show validated pages and current-owner startup observations as incomplete, with an explicit timeout even when no entries are known. Apply latest-revision and owner checks to partial observations, marking uncertain order as unconfirmed. Cancel outstanding inventory RPCs at the deadline and discard late responses. Cancellation or an owner change also discards authentication checks. An authentication timeout leaves eligibility unconfirmed. Partial results cannot establish login eligibility or remove registrations. Inventory sends no start request and waits only for servers already starting for other reasons. Preserve cancellation, connection ownership and cursor limits.
+
+Implement the Worker contract, UI and regression tests together. Verify delayed responses, partial and empty results, cancellation, owner changes and strict authentication checks. Live Azure and Visual Studio acceptance remain separate manual checks.
 
 ## 4. MCP login completion
 
