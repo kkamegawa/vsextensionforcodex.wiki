@@ -1,4 +1,4 @@
-# Codex CLI 0.179.0 Support Plan
+﻿# Codex CLI 0.179.0 Support Plan
 
 [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-cli-0-179-support_ja)
 
@@ -72,6 +72,8 @@ For a routable request with an invalid callback ID or a forged decision on a liv
 Match MCP registrations by connection generation, environment, thread and server identity. Leave retry of HTTP 408, 429, 500, 502, 503 and 504 to the CLI. Add no retry timer. Status checks and completion leave lazy servers idle. The CLI owns Windows network filters and OAuth listener ports. The extension adds no exceptions. For each generation and registration, advance a local revision on query dispatch and notification receipt. Apply only the latest revision on a serialized consumer. Discard stale owners and reconcile ambiguous event order by a fresh status read. Coalesce ambiguous events per registration into one in-flight read and at most one follow-up per 30 seconds. A stale result never triggers another read. After the limit, indicate uncertainty until a definitive event or manual refresh.
 
 ### MCP inventory startup
+
+Keep the latest startup notification received during the display request until it ends, even after the shared cache expires. Use it only for display. Merge identical registrations across pages and keep their details. If their contents conflict, show one unconfirmed entry without details. Report credential readiness failures and timeouts separately, with recovery steps and no raw server errors.
 
 The Azure MCP startup test exceeded the inventory's 30-second deadline. Only /mcp display uses a five-minute total deadline and permits incomplete results. Login candidates, authentication and internal status reads retain a strict 30-second deadline. Before each page, check app-server credential readiness with the smaller of 30 seconds and the remaining budget. Recalculate the budget before the RPC.
 
