@@ -10,16 +10,16 @@
 
 各実装には対応するテストを含める。
 
-| 順序 | 作業 | ブランチ | ベース | Issue | 依存先 |
-|---:|---|---|---|---|---|
-| 1 | 設計・ADR | `codex/400-0179-design` | `main` | [#400](https://github.com/kkamegawa/vsextensionforcodex/issues/400) | — |
-| 2 | 契約・承認 | `codex/401-0179-contract` | `codex/400-0179-design` | [#401](https://github.com/kkamegawa/vsextensionforcodex/issues/401) | [#400](https://github.com/kkamegawa/vsextensionforcodex/issues/400) |
-| 3 | 復旧・権限 | `codex/402-0179-recovery` | `codex/401-0179-contract` | [#402](https://github.com/kkamegawa/vsextensionforcodex/issues/402) | [#401](https://github.com/kkamegawa/vsextensionforcodex/issues/401) |
-| 4 | MCP ログイン | `codex/403-0179-login` | `codex/402-0179-recovery` | [#403](https://github.com/kkamegawa/vsextensionforcodex/issues/403) | [#402](https://github.com/kkamegawa/vsextensionforcodex/issues/402) |
-| 5 | 管理通知 | `codex/404-0179-notices` | `codex/403-0179-login` | [#404](https://github.com/kkamegawa/vsextensionforcodex/issues/404) | [#403](https://github.com/kkamegawa/vsextensionforcodex/issues/403) |
-| 6 | 利用者向け文書 | `codex/406-0179-docs` | `codex/404-0179-notices` | [#406](https://github.com/kkamegawa/vsextensionforcodex/issues/406) | [#404](https://github.com/kkamegawa/vsextensionforcodex/issues/404) |
-| 7 | MCP 一覧設計 | `codex/402-mcp-inventory-design` | `codex/406-0179-docs` | [#402](https://github.com/kkamegawa/vsextensionforcodex/issues/402) | [#406](https://github.com/kkamegawa/vsextensionforcodex/issues/406) |
-| 8 | MCP 一覧実装とテスト | `codex/402-mcp-inventory-timeout` | `codex/402-mcp-inventory-design` | [#402](https://github.com/kkamegawa/vsextensionforcodex/issues/402) | MCP 一覧設計 |
+| 順序 | PR | 作業 | ブランチ | ベース | Issue | 依存先 |
+|---:|---|---|---|---|---|---|
+| 1 | #407 | 設計・ADR | `codex/400-0179-design` | `main` | [#400](https://github.com/kkamegawa/vsextensionforcodex/issues/400) | — |
+| 2 | #408 | 契約・承認 | `codex/401-0179-contract` | `codex/400-0179-design` | [#401](https://github.com/kkamegawa/vsextensionforcodex/issues/401) | [#400](https://github.com/kkamegawa/vsextensionforcodex/issues/400) |
+| 3 | #410 | 復旧・権限 | `codex/402-0179-recovery` | `codex/401-0179-contract` | [#402](https://github.com/kkamegawa/vsextensionforcodex/issues/402) | [#401](https://github.com/kkamegawa/vsextensionforcodex/issues/401) |
+| 4 | #411 | MCP ログイン | `codex/403-0179-login` | `codex/402-0179-recovery` | [#403](https://github.com/kkamegawa/vsextensionforcodex/issues/403) | [#402](https://github.com/kkamegawa/vsextensionforcodex/issues/402) |
+| 5 | #412 | 管理通知 | `codex/404-0179-notices` | `codex/403-0179-login` | [#404](https://github.com/kkamegawa/vsextensionforcodex/issues/404) | [#403](https://github.com/kkamegawa/vsextensionforcodex/issues/403) |
+| 6 | #413 | 利用者向け文書 | `codex/406-0179-docs` | `codex/404-0179-notices` | [#406](https://github.com/kkamegawa/vsextensionforcodex/issues/406) | [#404](https://github.com/kkamegawa/vsextensionforcodex/issues/404) |
+| 7 | #414 | MCP 一覧設計 | `codex/402-mcp-inventory-design` | `codex/406-0179-docs` | [#402](https://github.com/kkamegawa/vsextensionforcodex/issues/402) | [#406](https://github.com/kkamegawa/vsextensionforcodex/issues/406) |
+| 8 | #415 | MCP 一覧実装とテスト | `codex/402-mcp-inventory-timeout` | `codex/402-mcp-inventory-design` | [#402](https://github.com/kkamegawa/vsextensionforcodex/issues/402) | MCP 一覧設計 |
 
 対象は Visual Studio 拡張のローカル接続とリモート接続。CLI が管理する権限と認証の判断を尊重し、拡張での再承認、接続状態の表示、入力補完、管理通知を一貫させる。
 

@@ -10,16 +10,16 @@ Parent [#399](https://github.com/kkamegawa/vsextensionforcodex/issues/399) · Pa
 
 Each implementation layer includes its tests.
 
-| Order | Layer | Head | Base | Issue | Depends on |
-|---:|---|---|---|---|---|
-| 1 | Design and ADR | `codex/400-0179-design` | `main` | [#400](https://github.com/kkamegawa/vsextensionforcodex/issues/400) | — |
-| 2 | Contract and approvals | `codex/401-0179-contract` | `codex/400-0179-design` | [#401](https://github.com/kkamegawa/vsextensionforcodex/issues/401) | [#400](https://github.com/kkamegawa/vsextensionforcodex/issues/400) |
-| 3 | Recovery and permissions | `codex/402-0179-recovery` | `codex/401-0179-contract` | [#402](https://github.com/kkamegawa/vsextensionforcodex/issues/402) | [#401](https://github.com/kkamegawa/vsextensionforcodex/issues/401) |
-| 4 | MCP login | `codex/403-0179-login` | `codex/402-0179-recovery` | [#403](https://github.com/kkamegawa/vsextensionforcodex/issues/403) | [#402](https://github.com/kkamegawa/vsextensionforcodex/issues/402) |
-| 5 | Managed notices | `codex/404-0179-notices` | `codex/403-0179-login` | [#404](https://github.com/kkamegawa/vsextensionforcodex/issues/404) | [#403](https://github.com/kkamegawa/vsextensionforcodex/issues/403) |
-| 6 | User documentation | `codex/406-0179-docs` | `codex/404-0179-notices` | [#406](https://github.com/kkamegawa/vsextensionforcodex/issues/406) | [#404](https://github.com/kkamegawa/vsextensionforcodex/issues/404) |
-| 7 | MCP inventory design | `codex/402-mcp-inventory-design` | `codex/406-0179-docs` | [#402](https://github.com/kkamegawa/vsextensionforcodex/issues/402) | [#406](https://github.com/kkamegawa/vsextensionforcodex/issues/406) |
-| 8 | MCP inventory implementation and tests | `codex/402-mcp-inventory-timeout` | `codex/402-mcp-inventory-design` | [#402](https://github.com/kkamegawa/vsextensionforcodex/issues/402) | MCP inventory design |
+| Order | PR | Layer | Head | Base | Issue | Depends on |
+|---:|---|---|---|---|---|---|
+| 1 | #407 | Design and ADR | `codex/400-0179-design` | `main` | [#400](https://github.com/kkamegawa/vsextensionforcodex/issues/400) | — |
+| 2 | #408 | Contract and approvals | `codex/401-0179-contract` | `codex/400-0179-design` | [#401](https://github.com/kkamegawa/vsextensionforcodex/issues/401) | [#400](https://github.com/kkamegawa/vsextensionforcodex/issues/400) |
+| 3 | #410 | Recovery and permissions | `codex/402-0179-recovery` | `codex/401-0179-contract` | [#402](https://github.com/kkamegawa/vsextensionforcodex/issues/402) | [#401](https://github.com/kkamegawa/vsextensionforcodex/issues/401) |
+| 4 | #411 | MCP login | `codex/403-0179-login` | `codex/402-0179-recovery` | [#403](https://github.com/kkamegawa/vsextensionforcodex/issues/403) | [#402](https://github.com/kkamegawa/vsextensionforcodex/issues/402) |
+| 5 | #412 | Managed notices | `codex/404-0179-notices` | `codex/403-0179-login` | [#404](https://github.com/kkamegawa/vsextensionforcodex/issues/404) | [#403](https://github.com/kkamegawa/vsextensionforcodex/issues/403) |
+| 6 | #413 | User documentation | `codex/406-0179-docs` | `codex/404-0179-notices` | [#406](https://github.com/kkamegawa/vsextensionforcodex/issues/406) | [#404](https://github.com/kkamegawa/vsextensionforcodex/issues/404) |
+| 7 | #414 | MCP inventory design | `codex/402-mcp-inventory-design` | `codex/406-0179-docs` | [#402](https://github.com/kkamegawa/vsextensionforcodex/issues/402) | [#406](https://github.com/kkamegawa/vsextensionforcodex/issues/406) |
+| 8 | #415 | MCP inventory implementation and tests | `codex/402-mcp-inventory-timeout` | `codex/402-mcp-inventory-design` | [#402](https://github.com/kkamegawa/vsextensionforcodex/issues/402) | MCP inventory design |
 
 The Visual Studio extension uses the connected app-server for permissions and authentication in local and remote sessions. The extension owns individual approval prompts, connection status, argument completion and the presentation of managed announcements.
 
