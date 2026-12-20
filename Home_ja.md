@@ -73,6 +73,7 @@ custom skills 計画には、2026-08-06 に stacked PR 8 件の採用済みレ�
 | 計画 | 日付 | 追跡 | English |
 |---|---|---|---|
 | [Codex 承認モードピッカー](https://github.com/kkamegawa/vsextensionforcodex/wiki/approval-mode-picker_ja) | 2026-07-19 | [Issue #75](https://github.com/kkamegawa/vsextensionforcodex/issues/75) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/approval-mode-picker) |
+| [会話履歴と承認状態のスレッド別復元](https://github.com/kkamegawa/vsextensionforcodex/wiki/thread-history-and-approval-state_ja) | 2026-12-20 | [#419](https://github.com/kkamegawa/vsextensionforcodex/issues/419)<br>[#420](https://github.com/kkamegawa/vsextensionforcodex/issues/420)<br>[#421](https://github.com/kkamegawa/vsextensionforcodex/issues/421)<br>[#422](https://github.com/kkamegawa/vsextensionforcodex/issues/422) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/thread-history-and-approval-state) |
 
 ## Turn設定ピッカー
 

@@ -73,6 +73,7 @@ order so each PR remains independently reviewable:
 | Plan | Date | Tracking | 日本語 |
 |---|---|---|---|
 | [Codex Approval Mode Picker](https://github.com/kkamegawa/vsextensionforcodex/wiki/approval-mode-picker) | 2026-07-19 | [Issue #75](https://github.com/kkamegawa/vsextensionforcodex/issues/75) | [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/approval-mode-picker_ja) |
+| [Thread History and Approval State](https://github.com/kkamegawa/vsextensionforcodex/wiki/thread-history-and-approval-state) | 2026-12-20 | [#419](https://github.com/kkamegawa/vsextensionforcodex/issues/419)<br>[#420](https://github.com/kkamegawa/vsextensionforcodex/issues/420)<br>[#421](https://github.com/kkamegawa/vsextensionforcodex/issues/421)<br>[#422](https://github.com/kkamegawa/vsextensionforcodex/issues/422) | [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/thread-history-and-approval-state_ja) |
 
 ## Turn Settings Pickers
 
