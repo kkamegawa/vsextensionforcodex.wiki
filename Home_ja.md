@@ -36,6 +36,7 @@
 | [CODEX_VS_DIAGNOSTICS イベント収集とフィルター](https://github.com/kkamegawa/vsextensionforcodex/wiki/vs-event-diagnostics_ja) | 2026-12-05 | [Issue #379](https://github.com/kkamegawa/vsextensionforcodex/issues/379) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/vs-event-diagnostics) |
 | [MCP認証診断とCodex設定由来の環境変数](https://github.com/kkamegawa/vsextensionforcodex/wiki/mcp-authentication-diagnostics_ja) | 2026-12-07 | [Issue #381](https://github.com/kkamegawa/vsextensionforcodex/issues/381) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/mcp-authentication-diagnostics) |
 | [Codex CLI 0.179.0 対応計画](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-cli-0-179-support_ja) | 2026-12-19 | [#399](https://github.com/kkamegawa/vsextensionforcodex/issues/399) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-cli-0-179-support) |
+| [Codex CLI 0.180.0 対応計画](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-cli-0-180-support_ja) | 2026-12-25 | [#427](https://github.com/kkamegawa/vsextensionforcodex/issues/427) | [English](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-cli-0-180-support) |
 
 ## スラッシュコマンド・コンポーザー
 

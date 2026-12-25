@@ -36,6 +36,7 @@ a `_ja` suffix marks the Japanese translation of a page.
 | [CODEX_VS_DIAGNOSTICS Event Capture and Filtering](https://github.com/kkamegawa/vsextensionforcodex/wiki/vs-event-diagnostics) | 2026-12-05 | [Issue #379](https://github.com/kkamegawa/vsextensionforcodex/issues/379) | [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/vs-event-diagnostics_ja) |
 | [MCP Authentication Diagnostics and Config-Derived Environment Variables](https://github.com/kkamegawa/vsextensionforcodex/wiki/mcp-authentication-diagnostics) | 2026-12-07 | [Issue #381](https://github.com/kkamegawa/vsextensionforcodex/issues/381) | [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/mcp-authentication-diagnostics_ja) |
 | [Codex CLI 0.179.0 Support Plan](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-cli-0-179-support) | 2026-12-19 | [#399](https://github.com/kkamegawa/vsextensionforcodex/issues/399) | [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-cli-0-179-support_ja) |
+| [Codex CLI 0.180.0 Support Plan](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-cli-0-180-support) | 2026-12-25 | [#427](https://github.com/kkamegawa/vsextensionforcodex/issues/427) | [日本語](https://github.com/kkamegawa/vsextensionforcodex/wiki/codex-cli-0-180-support_ja) |
 
 ## Slash Commands & Composer
 
