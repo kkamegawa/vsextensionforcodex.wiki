@@ -22,35 +22,54 @@ Visual Studio は Worker を介してローカルまたはリモートの app-se
 
 条件を満たす `workspace-write` では、承認者が未指定ならサーバーが自動レビューを選ぶ場合がある。プロバイダー、Guardian、管理ポリシーの判定はサーバーに委ねる。選択欄は要求したモードを示し、既存の実効権限欄は対象スレッドで確定した `approvalsReviewer` または未確認状態を示す。スレッド切り替え、再接続、アカウント変更後に古い応答を適用しない。既定の承認者を明示選択として保存せず、別の承認要求に許可を流用しない。
 
+確定値は `thread/start` または `thread/resume` の応答から取得する。承認の上書きを送信した時点で、到達が不明でも以前の確定値を無効化する。同一の所有者、接続、スレッド、ポリシー世代に対する新しい根拠が届くまで「未確認」とする。`thread/settings/updated` はすでに利用可能で最新と判定できる場合だけ反映する。このために実験的通知を有効化せず、`turn/start` の成功だけで承認者を確定しない。新規 Custom スレッドでの既定値確認と、Ask で上書きした後の Custom への切り替えは別々に試す。
+
 ### 2. 長時間の MCP 呼び出し
 
-タスクの追跡は CLI が担う。`item/started` から `item/completed` まで、長さを制限した `item/mcpToolCall/progress` の最新の `message` を該当ツールカードに表示する。状態パーティション、所有者世代、接続世代、`threadId`、`turnId`、`itemId` をそれぞれ独立したキー要素とする。識別情報の欠落と重複文言は無視する。開始前の進捗は実行中ターンの件数制限付きキャッシュで呼び出しごとに最新の1件だけ保持する。通知欄には重複表示しない。
+`item/mcpToolCall/progress` は従来から通知を送る旧版を含め、対応版で共通に処理する。タスクの追跡は CLI が担う。状態パーティション、所有者世代、接続世代、スレッド、ターン、項目の組で識別する。`threadId`、`turnId`、`itemId` はそれぞれ UTF-8 で 256 バイト以下、`message` は 4,096 バイト以下とし、空白だけの値、欠落、上限超過は破棄する。該当する MCP カードだけを更新し、通知欄には重複表示しない。
 
-処理中や入力待ちの文言は受け取った内容を表示する。入力操作は実際の入力要求を受けた場合だけ提示する。項目完了、中断を含む `turn/completed`、切断時に一時表示を消し、最終結果は保持する。終了済みの呼び出しやターンに届いた遅延通知を破棄し、スレッド切り替えで他の会話に進捗を移さない。
+確認済みの実行中ターンに限り、未開始の項目ごとに最新の進捗を1件保持する。接続全体で最大50件とし、超過時は最終更新が最も古いものから捨てる。`item/started` が MCP 呼び出しなら1回だけ反映し、他の種別なら破棄する。対応項目がないままターンが終われば破棄する。重複文言、不明なターン、終了済み項目への遅延通知は無視する。`item/completed`、中断、`turn/completed`、切断、所有者変更で進捗を消し、結果は残す。別スレッドには表示しない。入力待ちの文言だけではボタンを作らず、実際の入力要求があるときだけ操作を提示する。
 
 ### 3. ファイル参照
 
-Worker の契約、ストリーミング、履歴復元で `agentMessage.fileEnvironment` を引き継ぐ。メッセージの `environmentId`、任意の `cwd`、`workspaceRoots` を保持し、相対リンクには生成時の作業ディレクトリを優先する。作業ディレクトリがなければ一意に対応付けられるルートを使う。メタデータのない旧履歴は従来のスレッド単位の解決を使う。不正な情報、別環境、曖昧な対応付けはテキスト表示にとどめる。
+0.180.0 の `message_file_environment` が記録するのはリモート実行環境であり、app-server 自体への接続はローカルの場合もリモートの場合もある。開始、完了、履歴復元で `agentMessage.fileEnvironment` を保持する。ストリーミング中はリンクを無効にし、項目完了または完全な履歴項目の取得を待つ。メタデータがない場合は従来の送信元スレッドの解決処理を使う。メタデータがあれば記録時の `cwd`、それがなければ一意に決まる記録時のルートから相対パスを解決する。不正な情報、開始と完了で矛盾する情報、ルート外への逸脱、曖昧な基準は拒否する。現在選択中のディレクトリで代替しない。
 
-環境 ID は厳密に照合する。パス情報からアクセス権を付与しない。生成元のパス形式を尊重し、リモートパスは `RemotePathMapper` で変換する。Visual Studio で検証済みの行を開く直前に所有者、対応付け、ファイル種別、物理パス、`LocalPathBoundary` を再検証する。ルート外への移動、ジャンクション経由の逸脱、未対応の URI スキームは拒否し、ローカルの同名ファイルで代替しない。
+安定版 API からは現在の実行環境 ID の確実な照合値を取得できない。独立した信頼できる識別情報がすでにある場合だけ `environmentId` を厳密に比較し、不一致なら移動を無効にする。MCP 登録から ID を推測せず、実験的 API も有効化しない。照合値がない場合は送信元サーバールートから現在の信頼済みワークスペースへの一意な既存マッピングを必須とする。リモート実行環境のパスをそのままローカルパスにしない。別の実行環境でパスが同じ場合には区別できない可能性がある。開くのは対応付けたローカルファイルであり、実行環境の同一性は保証しない。
+
+クリック時に所有者、プロファイル、`RemotePathMapper`、ファイル種別、行、`LocalPathBoundary` 内の物理パスを再検証する。`cwd` と `workspaceRoots` で権限を広げない。以前のディレクトリが信頼済みの範囲内なら指定行へ移動できる。範囲外、ジャンクション経由の逸脱、プロファイル変更、変換失敗ではテキスト表示にとどめる。
 
 ### 4. Gateway のお知らせ
 
-既存の `configRequirements/read` のお知らせは #404 のスコープ別ハッシュで管理する。対応する接続先では `account/workspaceMessages/read` を別途非同期で読み取る。登録済み Gateway で有効な場合だけ Gateway のメッセージを表示する。`gateway` が null なら既存の経路を維持する。配信元ごとに識別し、既存のテキスト専用パネルに1件ずつ表示する。所有者変更時に更新し、定期取得は表示中に毎分1回までとする。読み取りや失敗で会話の開始を妨げない。
+`configRequirements/read` は #404 のローカルハッシュ方式を維持する。`account/workspaceMessages/read` は所有者変更時に非同期で取得し、表示中の定期更新は毎分1回までとする。`featureEnabled` が有効で `gateway` が存在し、`scopeId` が空白でないことを必須とする。`archivedAt` が null の `announcement` だけを対象とし、`headline` と未知の種別は無視する。`dismissedMessageId` を除く前の有効件数は0件または1件に限る。複数件、ID または本文が空白なら取得失敗とし、並び順で選ばない。既存のテキスト専用パネルと古い情報の失効規則を配信元と所有者ごとに適用する。
 
-`dismissedMessageId` に該当する通知を除外する。「閉じる」では現在の所有者、スコープ、掲載内容を再確認し、表示時の `scopeId` と `messageId` を `account/organizationMessages/dismiss` に渡す。再取得で反映を確認し、失敗時は再操作できるようにする。古い応答は破棄し、新しい掲載 ID は再表示する。非表示状態は app-server が自身の `CODEX_HOME` に保存し、同じ保存先とスコープを使うクライアント間で共有する。本文のログ出力やサーバーファイルの直接編集は行わない。
+「閉じる」では所有者、スコープ、掲載内容を再確認し、表示時の `scopeId` と `messageId` を `account/organizationMessages/dismiss` に渡す。成功応答でサーバーの `CODEX_HOME` への保存が確定する。直ちに閉じ、任意の再取得が失敗しても古い応答が届いても同じ掲載 ID を再表示しない。書き込み失敗時は手動で再試行できるようにし、自動再送しない。同じ保存先とスコープを使う別のクライアントでは更新時に非表示が反映される。新しい掲載 ID は再表示する。本文のログ出力やサーバーファイルの直接編集は行わない。
 
 ### 5. 委任と自動実行の履歴
 
-`functionCallOutput.kind` が `delegation` または `automation` で、内容を識別できる空でないテキストに、翻訳済みの依頼元ラベルを付ける。通常の `toolResult`、欠落、未知の種別は従来の処理を維持する。スケジュール内部情報や非テキストをユーザー指示として表示しない。サーバーのプレビューと要約は重複表示しない。`isSteer` の指示は実行中のターン内に置き、要約の先頭にしない。履歴再生と追加読み込みではスレッド、ターン、項目ごとに重複を除く。ラベルから権限の付与やタスクの登録は行わない。
+会話本文、ターン要約、スレッドプレビュー、検索インデックスと検索抜粋に共通の表示変換を使う。`functionCallOutput.kind` の明示値を優先する。欠落または null の場合だけ、`agent/automation_run` と `codex_app/automation_update` を旧形式の自動実行、`codex_app` または `codex_tui` の `create_thread` と `send_message_to_thread` を旧形式の委任として扱う。`toolResult` と未知の種別は通常の処理を維持する。ラベルから権限を付与しない。
+
+- **Cron** — `Automation: `、`Automation ID: `、`Automation memory: `、`Last run: ` で始まる連続4行と、その次の空行を順に確認する。残りの指示文を保持する。本文中にメモリと前回実行のヘッダーが再びそろう場合は拒否する。
+- **Heartbeat** — 完全な `<heartbeat>` の中に任意の `<automation_id>`、必須の `<current_time_iso>`、末尾の `<instructions>` が順番にあることを確認する。指示文だけを抽出し、囲みタグだけの行を除き、字下げは保つ。マークアップや外部実体を評価しない。
+- **委任** — 送信元スレッド ID がある既知の `<codex_delegation>` から `<input>` を抽出し、上流の3種のエスケープを1回だけ復元する。通常の委任テキストはそのまま扱う。
+
+空、不完全、未知の形式、非テキストの自動実行は会話に翻訳済みの依頼元ラベルだけを残し、検索を含む全画面で本文を省く。履歴や要約の生データで補完しない。安全なプレビューは1回だけ使い、スレッド、ターン、項目単位で重複を除く。`isSteer` は進行中ターン内に置き、要約の先頭には使わない。正常例と異常例は上流の当該タグのデコーダーとテストに合わせて固定する。
 
 ### 6. 生成画像
 
-`tools.image_generation.storage` は CLI 設定に従う。既定は `codex_home`。`workspace` では既定の実行環境の作業ディレクトリ配下にある `generated_images` に CLI が書き込む。検証済みの成果物で利用できるプレビュー、開く、保存場所の表示だけを提供する。`savedPath` は既存のローカルまたはリモートの境界で検証する。保存拒否時はサイズと形式を検証できるインライン画像があれば表示し、なければプレビュー不可を示す。参照 ID だけならファイル操作を提供しない。パスの推測、書き込みの再試行、別の場所へのコピーは行わない。
+`tools.image_generation.storage` は CLI 設定に従い、既定は `codex_home` とする。`workspace` では既定の実行環境の作業ディレクトリ配下の `generated_images` に CLI が保存する。スレッドの作業ディレクトリと異なることがある。場所を推測せず、受け取った `savedPath` に以下の条件を適用する。
+
+| 接続 | 保存方式 | 許可するパス | プレビュー | 開く・保存場所の表示 |
+|---|---|---|---|---|
+| ローカル | `workspace` | 現在の信頼済みワークスペース内 | 検証済み画像 | 検証済みファイル |
+| ローカル | `codex_home` | 既にそのワークスペース内にある場合のみ | 検証済み画像 | 検証済みファイル |
+| リモート | `workspace` | サーバールートから信頼済みのローカルルート内に変換できるパス | 検証済みローカル画像 | 検証済みローカルファイル |
+| リモート | `codex_home` | 同じ明示的なマッピングの範囲内のみ | 検証済みローカル画像 | 検証済みローカルファイル |
+
+操作ごとに所有者、マッピング、物理境界、存在、種別を再検証する。パスが拒否された場合や保存失敗時はファイル操作を提供しない。`fileId` だけなら説明表示にとどめる。利用可能なファイルがなくても有効なインライン画像があればプレビューだけを許可する。PNG または JPEG の MIME と実データの署名が一致し、Base64 復号後 10 MiB 以下、各辺 4,096 ピクセル以下、総画素数 16,000,000 以下をすべて満たす場合に限る。それ以外は利用不可を示す。隔離した一時プレビューキャッシュは維持する。保存の再試行、ホームへの権限拡張、別の場所への永続コピーは行わない。
 
 ### 7. 設定取得
 
-対応サーバーでは Reasoning Summary と Windows Sandbox 診断の実効値取得に `config/read` の `excludeOrigins` を使う。`includeLayers` が必要なプリセット取得は維持する。同じ設定で解析結果、応答バイト数、要求数を比較し、生の設定は記録しない。現時点では `experimentalFeature/list` の呼び出し元がないため、`names` や `compact` のための通信を追加しない。統合時に利用箇所があればページ分割前に絞り込み、`states` のタプル形式とオブジェクト形式の両方を処理する。従来形式では `data` を使う。
+対応サーバーでは Reasoning Summary と Windows Sandbox 診断で実効値だけを取得する `config/read` に `excludeOrigins` を付ける。レイヤーを使うプリセット取得は維持する。同じ入力で実効値とプリセット順が一致し、通常経路の要求数が増えないことを合格条件とする。応答バイト数は測定値として記録し、合否のしきい値を設けない。引数が明示的に拒否された場合のみ引数なしの安全な読み取りを1回許可し、その接続では以降省略する。この例外の要求数は分けて記録する。生の設定はログに残さない。
 
 ## 実装段階と PR の順序
 
@@ -75,8 +94,10 @@ Worker の契約、ストリーミング、履歴復元で `agentMessage.fileEnv
 
 **手動検証**　Visual Studio 2026 Experimental Instance でローカル接続、リモート接続、再接続、スレッド切り替えを試す。承認者、並行する MCP カード、移動先の行、保存先の共有と分離、履歴ラベル、画像保存の成否、設定の一致を確認する。UI の変更はライト、ダーク、狭い幅の画面を機密情報を除いて記録し、キーボード操作、フォーカス、折り返しを確認する。
 
-**推奨版の判定**　リビジョン、CLI と VSIX のバージョン、アーキテクチャ、接続種別ごとに証跡を残し、実機、模擬、未実施を区別する。必須の実機確認と自動検証がすべて合格した場合にのみ推奨版を変更する。Gateway やリモート環境がなければ該当項目は未確認のまま残す。
+**実機確認の前提**　ローカル接続とマッピング済みのリモート接続、非同期タスク対応の MCP サーバー、登録済み Gateway と第2クライアント、別の保存先、委任スレッド、Desktop の cron と heartbeat の実例、画像の書き込みが可能な場所と拒否される場所を準備する。各ケースにリビジョン、CLI、VSIX、アーキテクチャ、接続種別、結果を記録する。
+
+**完了と推奨版の判定**　合格、不合格、模擬、環境不足による未実施を区別する。外部環境の不足だけを移管対象とし、元の確認項目にはチェックを付けない。#437 に阻害要因、担当者、再現手順、期待結果を記録し、機能 Issue からリンクする。実施可能な検証がすべて合格し、該当層のマージと移管記録が完了すれば、その層の追跡を完了できる。未実施のまま #437 と #427 を完了するには、合意済みの未完了の別 Issue に移管し、相互リンクを確認する。移管先がなければ両方を開いたままにする。不合格は移管で済ませない。移管分を含む必須の自動検証と実機確認がすべて合格するまで推奨版は `0.177.3` を維持する。
 
 ## 参考資料
 
-[Codex CLI 0.180.0](https://github.com/openai/codex/releases/tag/rust-v0.180.0) · [app-server](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/app-server/README.md) · [Auto review](https://github.com/openai/codex/pull/68884) · [File environment](https://github.com/openai/codex/pull/68845) · [Image storage](https://github.com/openai/codex/pull/68998)
+[Codex CLI 0.180.0](https://github.com/openai/codex/releases/tag/rust-v0.180.0) · [app-server](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/app-server/README.md) · [Auto review](https://github.com/openai/codex/pull/68884) · [File environment](https://github.com/openai/codex/pull/68845) · [Image storage](https://github.com/openai/codex/pull/68998) · [Environment selection](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/core/src/environment_selection.rs) · [Prompt decoder](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/state/src/delivered_prompt.rs) · [Prompt fixtures](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/state/src/delivered_prompt_tests.rs) · [Gateway notices](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/app-server/src/request_processors/account_processor/organization_messages.rs)
